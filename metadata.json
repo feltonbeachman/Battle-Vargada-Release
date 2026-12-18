@@ -1,0 +1,6 @@
+{
+  "name": "BATTLE VARGADA",
+  "description": "BATTLE VARGADA — a dark surreal medieval DOS first-person RPG across a continent of cities, royal courts, rival gods, courier routes, and labyrinthine dungeons.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
