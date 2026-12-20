@@ -1,6 +1,6 @@
 import { ELEMENT_COLORS, GODS, ITEMS, SPELLS } from './content';
 import { resolveShieldVisualProfile } from './firstPersonView';
-import type { GodId, ItemDef, SpellId, WeaponElement } from './types';
+import type { GodId, ItemDef, SkillId, SpellId, WeaponElement } from './types';
 
 const iconCache = new Map<string, string>();
 
@@ -1992,5 +1992,522 @@ export function getGodIconUrl(godId: GodId): string {
     god?.color ?? '#d4a94e',
     (g) => drawGodPixels(g, godId),
     true,
+  );
+}
+
+// ============================================================================
+// RUNESCAPE-INSPIRED PIXEL-ART SKILL EMBLEMS (21 SKILLS)
+// ============================================================================
+
+const SKILL_ACCENTS: Record<SkillId, string> = {
+  fighting: '#d94848',
+  shortBlades: '#4ade80',
+  longBlades: '#cbd5e1',
+  axes: '#f97316',
+  macesFlails: '#a8a29e',
+  polearms: '#e2e8f0',
+  staves: '#f59e0b',
+  ranged: '#22c55e',
+  armour: '#94a3b8',
+  dodging: '#38bdf8',
+  shields: '#60a5fa',
+  stealth: '#a855f7',
+  evocations: '#facc15',
+  shapeshifting: '#d97706',
+  spellcasting: '#3b82f6',
+  conjurations: '#22d3ee',
+  fireMagic: '#ef4444',
+  iceMagic: '#7dd3fc',
+  hexes: '#84cc16',
+  necromancy: '#c084fc',
+  translocations: '#818cf8',
+};
+
+function drawSkillPixels(g: PixelGrid, skillId: SkillId): void {
+  const p: Record<string, string> = {
+    s: STEEL[1], S: STEEL[2], t: STEEL[3], T: STEEL[4],
+    d: DARK_IRON[0], D: DARK_IRON[2], z: DARK_IRON[3],
+    g: GOLD[1], G: GOLD[2], y: GOLD[3], Y: GOLD[4],
+    w: WOOD[1], W: WOOD[2], o: WOOD[3],
+    l: LEATHER[1], L: LEATHER[2], k: LEATHER[3],
+    r: CRIMSON[1], R: CRIMSON[2], f: CRIMSON[3], F: CRIMSON[4],
+    e: EMERALD[1], E: EMERALD[2], m: EMERALD[3], M: EMERALD[4],
+    b: COBALT[1], B: COBALT[2], c: COBALT[3], C: COBALT[4],
+    i: CYAN[1], I: CYAN[2], q: CYAN[3], Q: CYAN[4],
+    v: VIOLET[1], V: VIOLET[2], p: VIOLET[3], P: VIOLET[4],
+    a: AMBER[1], A: AMBER[2], u: AMBER[3], U: AMBER[4],
+    n: BONE[1], N: BONE[2], h: BONE[3], H: BONE[4],
+    '#': '#ffffff',
+  };
+
+  switch (skillId) {
+    case 'fighting':
+      // OSRS Strength/Hitpoints vibe: bold clenched crimson war gauntlet
+      g.stamp(
+        [
+          '....RffR....',
+          '...RfFfFR...',
+          '..rFfRfFr...',
+          '..rFRfRfr...',
+          '..rRrRrRd...',
+          '.RFRfRfr....',
+          '.RfFffRr....',
+          '..rFffRr....',
+          '...rRRr.....',
+          '...gGyYg....',
+          '..sStTtSs...',
+          '..sSStSSs...',
+          '..dsSSssd...',
+          '...dsssd....',
+        ],
+        p,
+      );
+      break;
+
+    case 'shortBlades':
+      // Sleek curved venom-glinted assassin dagger
+      g.stamp(
+        [
+          '.............T.',
+          '............TTt',
+          '...........TtTS',
+          '..........TtTm.',
+          '.........TtTE..',
+          '........tTSs...',
+          '.......tTSs....',
+          '......tSSd.....',
+          '....yYTt.......',
+          '.....gGyG......',
+          '....LLk.g......',
+          '...lLL.........',
+          '..GLl..........',
+          '.yGg...........',
+        ],
+        p,
+      );
+      break;
+
+    case 'longBlades':
+      // Iconic OSRS Attack gleaming steel broadsword with gold crossguard
+      g.stamp(
+        [
+          '.............Tt',
+          '............TtS',
+          '...........TtS.',
+          '..........TtS..',
+          '.........TtS...',
+          '........TtS....',
+          '.......TtS.....',
+          '......TtS......',
+          '...y.tTSs......',
+          '....YySs.......',
+          '....LYyG.......',
+          '...lLk.Gg......',
+          '..lLL..........',
+          '.yYG...........',
+          '.gGg...........',
+        ],
+        p,
+      );
+      break;
+
+    case 'axes':
+      // Chunky double-bladed battleaxe
+      g.stamp(
+        [
+          '..tT....Tt..',
+          '.TtSwWWwStT.',
+          'TtSSWooWSS tT'.replace(' ', ''),
+          'TSssWooWssST',
+          'TSsdWwwWdsST',
+          '.SsdyYYydsS.',
+          '..sd.Wo.ds..',
+          '.....Wo.....',
+          '.....Ww.....',
+          '.....Ww.....',
+          '.....Ww.....',
+          '.....Ww.....',
+          '.....wd.....',
+          '....gGyG....',
+        ],
+        p,
+      );
+      break;
+
+    case 'macesFlails':
+      // Spiked iron morningstar warhammer
+      g.stamp(
+        [
+          '......T......',
+          '...T..t..T...',
+          '....StTS.....',
+          '..TSs#tSST...',
+          '.TtST#TtStT..',
+          '..SsSttSsD...',
+          '...dSStSd....',
+          '.....yYG.....',
+          '.....WoW.....',
+          '.....WwW.....',
+          '.....WwW.....',
+          '.....WwW.....',
+          '.....wWw.....',
+          '....gGyG.....',
+        ],
+        p,
+      );
+      break;
+
+    case 'polearms':
+      // Gleaming halberd with crimson war tassel
+      g.stamp(
+        [
+          '......T......',
+          '.....Tt......',
+          '....TtS......',
+          '...TtSStT....',
+          '....tSSstT...',
+          '.....SWotST..',
+          '.....fWosST..',
+          '....RfWo.s...',
+          '....r.Ww.....',
+          '......Ww.....',
+          '......Ww.....',
+          '......wW.....',
+          '......ww.....',
+          '.....gYG.....',
+        ],
+        p,
+      );
+      break;
+
+    case 'staves':
+      // Runed oak quarterstaff with glowing cyan-gold crystal orb
+      g.stamp(
+        [
+          '.....yYY.....',
+          '....GqQQg....',
+          '...GqQ#Qqg...',
+          '....Gqqqg....',
+          '.....gYG.....',
+          '......Wo.....',
+          '.....uWo.....',
+          '......Wo.....',
+          '......Ww.....',
+          '......Ww.....',
+          '.....AWw.....',
+          '......Ww.....',
+          '......ww.....',
+          '.....gYG.....',
+        ],
+        p,
+      );
+      break;
+
+    case 'ranged':
+      // Classic OSRS Ranged bow with crossed emerald-fletched arrow
+      g.stamp(
+        [
+          '...oW....T...',
+          '..oW....Tt...',
+          '.oW....tS....',
+          '.Ww..sS......',
+          'oW..sSs......',
+          'W..s.Wo.s....',
+          'W.W..Wo..s...',
+          'W.W.W.....s..',
+          '.WwW.......s.',
+          '.WmW.........',
+          '..MmW........',
+          '.mE..Ww......',
+          'E.....oW.....',
+          '.......Ww....',
+        ],
+        p,
+      );
+      break;
+
+    case 'armour':
+      // Polished steel knight breastplate with gold trim
+      g.stamp(
+        [
+          '..yG....Gy..',
+          '.tTS....STt.',
+          'tTtSSSSSSTtT',
+          'STtTTTTTTtTS',
+          'sSTttTTttTSs',
+          '.sSTttttTSs.',
+          '..sSTttTSs..',
+          '..sSTttTSs..',
+          '..gGYYYYGg..',
+          '..sSTttTSs..',
+          '.sSSs..sSSs.',
+          '.dss....ssd.',
+          '.gG......Gg.',
+        ],
+        p,
+      );
+      break;
+
+    case 'dodging':
+      // OSRS Agility-style winged speed boot
+      g.stamp(
+        [
+          '...Qq........',
+          '..qQ#q.......',
+          '.IqQqLLk.....',
+          '..IqQ.LLk....',
+          '...i..lLL....',
+          '......lLL....',
+          '.....LLkL....',
+          '....LLkkLl...',
+          '...LLkkkLLl..',
+          '..LLkkkkLLLl.',
+          '..lLLLLLLlll.',
+          '.dDDDDDDDDDd.',
+        ],
+        p,
+      );
+      break;
+
+    case 'shields':
+      // Iconic OSRS Defence pale-blue & steel heraldic kite shield
+      g.stamp(
+        [
+          '..tTTTTTTt..',
+          '.tCCCccCCCt.',
+          '.tCCcYYcCCt.',
+          '.SCcBYYBcCS.',
+          '.SCYYYYYYCS.',
+          '.SCcBYYBcCS.',
+          '..SCbYYbCS..',
+          '..SbBYYBbS..',
+          '...sBbbBs...',
+          '...sBbbBs...',
+          '....sbbS....',
+          '.....sS.....',
+          '......d.....',
+        ],
+        p,
+      );
+      break;
+
+    case 'stealth':
+      // OSRS Thieving hooded shadow mask with gleaming violet eyes
+      g.stamp(
+        [
+          '....DzZD....',
+          '..dDzzzzDd..',
+          '.dDzzDDzzDd.',
+          'dDzzddddzzDd',
+          'dDzddddddzDd',
+          'dDdPPddPPdDd',
+          'dDdpPddPpDDd',
+          'dDzddddddzDd',
+          '.dDzzzzzzDd.',
+          '.vVDDDDDDVv.',
+          'vVvvDDDDvvVv',
+          'dvvddddddvvd',
+        ],
+        p,
+      );
+      break;
+
+    case 'evocations':
+      // Crackling arcane gold-and-violet sigil tablet
+      g.stamp(
+        [
+          '.....Y......',
+          '...VyYV.....',
+          '..VpYYpV....',
+          '.vPy##yPv...',
+          '.vPY##YPv...',
+          '.vPyYYyPv...',
+          '.vVpYYpVv...',
+          '..vVyyVv....',
+          '...vYYv.....',
+          '....YY......',
+          '....Gg......',
+          '.....Y......',
+        ],
+        p,
+      );
+      break;
+
+    case 'shapeshifting':
+      // Feral golden-amber beast claw / wolf paw emblem
+      g.stamp(
+        [
+          '.H...HH...H.',
+          '.h..hHHh..h.',
+          'An..AhHA..nA',
+          'Au..AuUA..uA',
+          '.AuUUUUUUuA.',
+          'AuUU#UU#UUuA',
+          'aAUUUUUUUUAa',
+          '.aAUuuuuUAa.',
+          '..aAAuuAAa..',
+          '...aAAAAa...',
+          '....a..a....',
+        ],
+        p,
+      );
+      break;
+
+    case 'spellcasting':
+      // Iconic OSRS Magic pointed blue wizard hat with gold stars!
+      g.stamp(
+        [
+          '.......cC...',
+          '......BcC...',
+          '.....BBcB...',
+          '....bBYcB...',
+          '....bBBcB...',
+          '...bBBccBb..',
+          '...bYBBcBb..',
+          '..bBBBccYBb.',
+          '..gGYYYYGg..',
+          '.bBBBBBBBBb.',
+          'dBBBBccBBBBd',
+          'dbBBBBBBBBbd',
+        ],
+        p,
+      );
+      break;
+
+    case 'conjurations':
+      // Radiant cyan-white starburst arcane prism
+      g.stamp(
+        [
+          '......Q......',
+          '......q......',
+          '..q..qQq..q..',
+          '...IqQ#QqI...',
+          '....Q###Q....',
+          '..qQ#####Qq..',
+          'QqQ#######QqQ',
+          '..qQ#####Qq..',
+          '....Q###Q....',
+          '...IqQ#QqI...',
+          '..q..qQq..q..',
+          '......q......',
+          '......Q......',
+        ],
+        p,
+      );
+      break;
+
+    case 'fireMagic':
+      // Iconic OSRS Firemaking roaring bonfire flame
+      g.stamp(
+        [
+          '......f......',
+          '.....fu......',
+          '....RfUu.....',
+          '...RfUUuR....',
+          '..RfUYYUuR...',
+          '.RfUY##YUuR..',
+          '.rAUY##YUA r.'.replace(' ', ''),
+          '.rAUUYYUUAr..',
+          '..rAAuuAAr...',
+          '...rRRRRr....',
+          '....rrrr.....',
+          '.wWo....oWw..',
+          'dWW......WWd.',
+        ],
+        p,
+      );
+      break;
+
+    case 'iceMagic':
+      // Sharp crystalline snowflake & frost shard
+      g.stamp(
+        [
+          '......Q......',
+          '....qQ#Qq....',
+          '..Q...q...Q..',
+          '...q.IqI.q...',
+          '....Q###Q....',
+          '..qIq###qIq..',
+          'QqQ#######QqQ',
+          '..qIq###qIq..',
+          '....Q###Q....',
+          '...q.IqI.q...',
+          '..Q...q...Q..',
+          '....qQ#Qq....',
+          '......Q......',
+        ],
+        p,
+      );
+      break;
+
+    case 'hexes':
+      // Bubbling toxic emerald-violet cursed alchemy flask
+      g.stamp(
+        [
+          '....M..P.....',
+          '.....m.......',
+          '....sSts.....',
+          '.....sS......',
+          '.....sS......',
+          '....SmMS.....',
+          '...SmMMmS....',
+          '..SmM#MMmS...',
+          '.SEmMMMMmES..',
+          '.SEeEPPEeES..',
+          '..sEEmmEEs...',
+          '...sSSSSs....',
+        ],
+        p,
+      );
+      break;
+
+    case 'necromancy':
+      // Grinning ivory skull with glowing violet eye sockets
+      g.stamp(
+        [
+          '...NHHHHN....',
+          '.nNHHHHHHNn..',
+          'nNHHHHHHHHNn.',
+          'nNhHHHHHHhNn.',
+          'nNhPPNNPPnNn.',
+          'nNhvpNNpvNNn.',
+          '.nNNnddnNNn..',
+          '.nNNnddnNNn..',
+          '..nNNNNNNn...',
+          '..nNdNdNDn...',
+          '...ndndnd....',
+        ],
+        p,
+      );
+      break;
+
+    case 'translocations':
+      // Swirling twin-ring cyan-violet warp portal
+      g.stamp(
+        [
+          '...pPQqQ....',
+          '.VpP...qQq..',
+          'VpP..Qq..qQ.',
+          'vP..qQQq..qI',
+          'v..P#..QP..I',
+          'v..P.##.P..i',
+          'v..PQ..#P..i',
+          'Vp..qQQq..Pv',
+          '.Vp..Qq..PpV',
+          '..QqQ...PpV.',
+          '....QqQPp...',
+        ],
+        p,
+      );
+      break;
+  }
+}
+
+export function getSkillIconUrl(skillId: SkillId): string {
+  return renderPixelIconToDataUrl(
+    `psx-skill:${skillId}`,
+    SKILL_ACCENTS[skillId] ?? '#94a3b8',
+    (g) => drawSkillPixels(g, skillId),
+    false,
   );
 }

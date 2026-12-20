@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { GODS, GOD_LIST, TAVERN_FOOD_MENU, getItemDef } from '../game/content';
+import { GODS, GOD_LIST, RARITY_META, TAVERN_FOOD_MENU, getItemDef, getItemRarity } from '../game/content';
 import { getGodIconUrl } from '../game/icons';
 import { pickCounterChat } from '../game/lore';
 import { canBuildingAcceptSales, getRankAdjustedShopPrice, matchesErrandSettlement } from '../game/simulation';
@@ -234,14 +234,19 @@ export const TownBuildingModal: React.FC<TownBuildingModalProps> = ({
             <span>GOLD</span>
             <span>{hud.gold}G</span>
           </div>
-          {previewDef && (
-            <div className="kf-window kf-tall flex items-baseline justify-between px-4 py-1 text-[27px] tracking-[0.1em] text-[#dce3ec] kf-text-shadow">
-              <span>OWNED</span>
-              <span>
-                x {activeBuy ? activeBuy.owned : activeSell ? activeSell.quantity : 0}
-              </span>
-            </div>
-          )}
+          {(() => {
+            const ownedCount = activeBuy ? activeBuy.owned : activeSell ? activeSell.quantity : 0;
+            if (!previewDef || ownedCount <= 0) return null;
+            return (
+              <div
+                data-testid="shop-owned-box"
+                className="kf-window kf-tall flex items-baseline justify-between px-4 py-1 text-[27px] tracking-[0.1em] text-[#dce3ec] kf-text-shadow"
+              >
+                <span>OWNED</span>
+                <span>x {ownedCount}</span>
+              </div>
+            );
+          })()}
         </div>
       </div>
 
@@ -361,7 +366,16 @@ export const TownBuildingModal: React.FC<TownBuildingModalProps> = ({
                       selected ? 'kf-row-selected' : 'kf-row'
                     } ${canAfford ? '' : 'opacity-55'}`}
                   >
-                    <span className="truncate pr-4">{row.def.name}</span>
+                    <span
+                      className="truncate pr-4"
+                      style={
+                        row.def.category === 'weapon'
+                          ? { color: RARITY_META[getItemRarity(row.def)].color }
+                          : undefined
+                      }
+                    >
+                      {row.def.name}
+                    </span>
                     <span className="flex shrink-0 items-center gap-6 tabular-nums">
                       <span>{row.price}G</span>
                       <span className="w-[54px] text-right text-[#c5cfd9]">x {row.stock}</span>
@@ -404,7 +418,16 @@ export const TownBuildingModal: React.FC<TownBuildingModalProps> = ({
                     } ${cannotSellLastEquipped ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer'}`}
                   >
                     <span className="flex items-center gap-2.5 min-w-0 pr-4">
-                      <span className="truncate">{row.def.name}</span>
+                      <span
+                        className="truncate"
+                        style={
+                          row.def.category === 'weapon'
+                            ? { color: RARITY_META[getItemRarity(row.def)].color }
+                            : undefined
+                        }
+                      >
+                        {row.def.name}
+                      </span>
                       {worn && (
                         <span
                           data-testid={`pawn-equipped-badge-${row.itemId}`}

@@ -547,7 +547,7 @@ const MAGIC_SHOP_META: Record<
     titles: ['The Ossuary Lectern', 'Malediction & Ledger', 'Black Bell Grimoires', 'Veiled Hex-Works'],
     awning: '#a855f7',
     roof: '#4b2363',
-    description: 'Candle-waxed ledgers of Hexes, Necromancy & Summoning: Maledictions, Unlife, Callings & Staves of Death.',
+    description: 'Candle-waxed ledgers of Hex, Necro & Summoning: Maledictions, Unlife, Callings & Staves of Death.',
     stockPool: [
       'bookMaledictions', 'bookNecromancy', 'bookCallings', 'tomePain', 'tomeSlow', 'tomeConfuse',
       'staffOfDeath', 'staffOfSummoning', 'wandMindburst', 'wandCharming', 'wandParalysis', 'ringPositiveEnergy',
@@ -2907,7 +2907,49 @@ export function generateTownLayout(
     }
   }
 
+  const isSeasidePort = archetype === 'seasidePort';
+  // Harbor water starts at gx = quayGx + 1 = gridSize - 6; west edge of that water column is exact quay shoreline.
+  const portWaterMinX = isSeasidePort
+    ? gridToWorldCenter(gridSize - 6, gridSize, tileSize) - tileSize * 0.5
+    : Infinity;
+  const midWorldX = gridToWorldCenter(mid, gridSize, tileSize);
+  const midWorldZ = gridToWorldCenter(mid, gridSize, tileSize);
+
+  const isOnOrNearTownWater = (wx: number, wz: number, bufferRadius = tileSize * 1.05): boolean => {
+    // Seaside ports have open ocean stretching east past the quay wall all the way to the horizon!
+    if (isSeasidePort && wx >= portWaterMinX - 1.2) {
+      return true;
+    }
+    // Check grid cell + 8-neighbor ring for any water tile inside the town grid
+    const gx = Math.floor(wx / tileSize + gridSize * 0.5);
+    const gz = Math.floor(wz / tileSize + gridSize * 0.5);
+    if (gx >= 0 && gz >= 0 && gx < gridSize && gz < gridSize) {
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = gx + dx;
+          const nz = gz + dz;
+          if (nx < 0 || nz < 0 || nx >= gridSize || nz >= gridSize) continue;
+          if (waterMask[nz * gridSize + nx]) {
+            const wcx = gridToWorldCenter(nx, gridSize, tileSize);
+            const wcz = gridToWorldCenter(nz, gridSize, tileSize);
+            if (Math.hypot(wx - wcx, wz - wcz) < bufferRadius) {
+              return true;
+            }
+          }
+        }
+      }
+    }
+    // Keep perimeter outskirts clear of canal channels extending past the town edge
+    if (archetype === 'canalQuarter' || archetype === 'canalVenice') {
+      if (Math.abs(wx - midWorldX) < tileSize * 2.1 || Math.abs(wz - midWorldZ) < tileSize * 2.1) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   const isClearForTownFoliage = (wx: number, wz: number, minTreeSpacing = 4.2): boolean => {
+    if (isOnOrNearTownWater(wx, wz)) return false;
     if (Math.hypot(wx - playerSpawn.x, wz - playerSpawn.z) < 4.8) return false;
     if (Math.hypot(wx - plazaCenter.x, wz - plazaCenter.z) < 6.4) return false;
     for (const b of buildings) {
@@ -2936,6 +2978,7 @@ export function generateTownLayout(
       }
       const wx = gridToWorldCenter(gx, gridSize, tileSize) + (rng() - 0.5) * 1.0;
       const wz = gridToWorldCenter(gz, gridSize, tileSize) + (rng() - 0.5) * 1.0;
+      if (isOnOrNearTownWater(wx, wz)) continue;
       const roll = rng();
       if (roll < 0.36 && trees.length < 34 && isClearForTownFoliage(wx, wz, 4.6)) {
         trees.push({
@@ -2989,25 +3032,53 @@ export function generateTownLayout(
   }
   const halfExtent = gridSize * tileSize * 0.5;
   for (let i = 0; i < 40; i++) {
-    const ang = (i / 40) * Math.PI * 2 + (rng() - 0.5) * 0.1;
+    // In seaside ports, keep perimeter woodland strictly on the landward N/W/S arcs (never in the eastern ocean!)
+    const ang = isSeasidePort
+      ? Math.PI * 0.62 + (i / 39) * (Math.PI * 0.76) + (rng() - 0.5) * 0.08
+      : (i / 40) * Math.PI * 2 + (rng() - 0.5) * 0.1;
     const rad = halfExtent + 5 + rng() * 22;
-    trees.push({
-      x: Math.cos(ang) * rad,
-      z: Math.sin(ang) * rad,
-      scale: 1.15 + rng() * 0.85,
-      variant: Math.floor(rng() * 3),
-      treeKind: pickTownTreeKind(settlement.biome, rng),
-    });
+    const tx = Math.cos(ang) * rad;
+    const tz = Math.sin(ang) * rad;
+    if (!isOnOrNearTownWater(tx, tz, tileSize * 1.15)) {
+      trees.push({
+        x: tx,
+        z: tz,
+        scale: 1.15 + rng() * 0.85,
+        variant: Math.floor(rng() * 3),
+        treeKind: pickTownTreeKind(settlement.biome, rng),
+      });
+    }
     if (i % 3 === 0) {
       const rRad = halfExtent + 5 + rng() * 16;
-      rocks.push({
-        x: Math.cos(ang + 0.12) * rRad,
-        y: 0,
-        z: Math.sin(ang + 0.12) * rRad,
-        scale: 0.9 + rng() * 0.9,
-        variant: i % 4,
-        rotationY: rng() * Math.PI * 2,
-      });
+      const rx = Math.cos(ang + 0.12) * rRad;
+      const rz = Math.sin(ang + 0.12) * rRad;
+      if (!isOnOrNearTownWater(rx, rz, tileSize * 1.1)) {
+        rocks.push({
+          x: rx,
+          y: 0,
+          z: rz,
+          scale: 0.9 + rng() * 0.9,
+          variant: i % 4,
+          rotationY: rng() * Math.PI * 2,
+        });
+      }
+    }
+  }
+
+  // Final strict water-safety pass so no tree, bush, or rock ever overlaps harbor ocean or water tiles
+  for (let i = trees.length - 1; i >= 0; i--) {
+    if (isOnOrNearTownWater(trees[i].x, trees[i].z, tileSize * 0.92)) {
+      trees.splice(i, 1);
+    }
+  }
+  for (let i = rocks.length - 1; i >= 0; i--) {
+    if (isOnOrNearTownWater(rocks[i].x, rocks[i].z, tileSize * 0.85)) {
+      rocks.splice(i, 1);
+    }
+  }
+  for (let i = bushes.length - 1; i >= 0; i--) {
+    if (isOnOrNearTownWater(bushes[i].x, bushes[i].z, tileSize * 0.85)) {
+      bushes.splice(i, 1);
     }
   }
 

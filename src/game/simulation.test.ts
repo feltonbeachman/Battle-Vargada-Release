@@ -161,8 +161,8 @@ test('Spells consume finite charges (zero mana), deplete to 0, replenish via Tom
   // Verify INT directly scales spell damage (use high-HP target to prevent overkill clamping)
   const wLow = createInitialWorld(1996, undefined, 1, undefined, undefined, true);
   wLow.player.stats.baseInt = 8;
-  wLow.player.skills.conjurations.level = 12;
-  wLow.player.skills.spellcasting.level = 10;
+  wLow.player.skills.conjurations.level = 44;
+  wLow.player.skills.spellcasting.level = 37;
   recomputePlayerStats(wLow.player);
   const foeLow = createEnemyFromSpec(801, 'ogre', wLow.player.x, wLow.player.y, wLow.player.z - 5, 0, 1);
   foeLow.maxHp = 2000;
@@ -174,8 +174,8 @@ test('Spells consume finite charges (zero mana), deplete to 0, replenish via Tom
 
   const wHigh = createInitialWorld(1996, undefined, 1, undefined, undefined, true);
   wHigh.player.stats.baseInt = 24;
-  wHigh.player.skills.conjurations.level = 12;
-  wHigh.player.skills.spellcasting.level = 10;
+  wHigh.player.skills.conjurations.level = 44;
+  wHigh.player.skills.spellcasting.level = 37;
   recomputePlayerStats(wHigh.player);
   const foeHigh = createEnemyFromSpec(802, 'ogre', wHigh.player.x, wHigh.player.y, wHigh.player.z - 5, 0, 1);
   foeHigh.maxHp = 2000;
@@ -345,8 +345,8 @@ test('Chain Lightning arcs across swarms using charges and Hunter ranged bow hit
   ];
   world.enemies = swarm;
 
-  world.player.skills.conjurations.level = 12;
-  world.player.skills.spellcasting.level = 10;
+  world.player.skills.conjurations.level = 44;
+  world.player.skills.spellcasting.level = 37;
   recomputePlayerStats(world.player);
   learnSpell(world, 'chainLightning', 3);
   replenishSpellSlots(world.player);
@@ -962,28 +962,27 @@ test('Scrolls can be bound to [E] just like spells and fired via castEquippedPre
   assert.ok(ogre.fearTimer > 0, 'Bound Scroll of Fear triggered with [E] must terrify nearby enemies');
 });
 
-test('DCSS-style Skill Specialization distributes XP by OFF/train/focus weights with steep non-linear ramp', () => {
-  // Verify steep non-linear XP ramp
-  assert.ok(skillXpForNextLevel(5) > skillXpForNextLevel(1) * 2.5);
-  assert.ok(skillXpForNextLevel(15) > skillXpForNextLevel(5) * 3.0);
+test('Binary Skill Training distributes XP equally across TRAIN skills with 0..99 non-linear ramp', () => {
+  // Verify steep non-linear XP ramp across 0..99
+  assert.ok(skillXpForNextLevel(20) > skillXpForNextLevel(4) * 2.5);
+  assert.ok(skillXpForNextLevel(55) > skillXpForNextLevel(20) * 3.0);
 
   const world = createInitialWorld(1996, undefined, 1, undefined, undefined, true);
-  // Turn all skills OFF, then set dodging = train (weight 1) and spellcasting = focus (weight 2)
+  // Turn all skills OFF, then enable dodging & spellcasting for equal 50/50 split
   for (const id of ALL_SKILLS) {
     setSkillTrainingMode(world, id, 'off');
     world.player.skills[id].level = 0;
   }
   setSkillTrainingMode(world, 'dodging', 'train');
-  setSkillTrainingMode(world, 'spellcasting', 'focus');
+  setSkillTrainingMode(world, 'spellcasting', 'train');
 
   const shares = getSkillTrainingShares(world.player.skills);
   assert.equal(shares.fighting, 0);
-  assert.equal(shares.dodging, 33);
-  assert.equal(shares.spellcasting, 67);
+  assert.equal(shares.dodging, 50);
+  assert.equal(shares.spellcasting, 50);
 
-  // Cycle mode off -> train -> focus -> off
+  // Cycle mode strictly off -> train -> off (no focus mode)
   assert.equal(cycleSkillTrainingMode(world, 'fighting'), 'train');
-  assert.equal(cycleSkillTrainingMode(world, 'fighting'), 'focus');
   assert.equal(cycleSkillTrainingMode(world, 'fighting'), 'off');
 
   recomputePlayerStats(world.player);
@@ -992,9 +991,10 @@ test('DCSS-style Skill Specialization distributes XP by OFF/train/focus weights 
   distributeSkillXp(world, 900, []);
 
   assert.equal(world.player.skills.fighting.level, 0, 'OFF skill must gain 0 XP');
-  assert.ok(
-    world.player.skills.spellcasting.level > world.player.skills.dodging.level,
-    `FOCUS skill (${world.player.skills.spellcasting.level.toFixed(1)}) must outpace TRAIN skill (${world.player.skills.dodging.level.toFixed(1)})`,
+  assert.equal(
+    world.player.skills.spellcasting.level,
+    world.player.skills.dodging.level,
+    'Equally trained skills must advance at identical pace',
   );
   assert.ok(world.player.stats.ev > evBefore, 'Training Dodging must raise EV');
   assert.ok(world.player.stats.spellPower > spBefore, 'Training Spellcasting must raise Spell Power');
@@ -1119,11 +1119,11 @@ test('DCSS Magic Schools lower Spell Failure %, gate high-circle spells, and all
   assert.ok(failArmoured > failUnarmoured, `Heavy armour must raise spell failure (${failArmoured}% vs ${failUnarmoured}%)`);
 
   // Training Fire Magic + Spellcasting unlocks Fire Storm and sharply cuts Fail %
-  world.player.skills.fireMagic.level = 16;
-  world.player.skills.iceMagic.level = 12;
-  world.player.skills.necromancy.level = 14;
-  world.player.skills.translocations.level = 12;
-  world.player.skills.spellcasting.level = 14;
+  world.player.skills.fireMagic.level = 59;
+  world.player.skills.iceMagic.level = 44;
+  world.player.skills.necromancy.level = 52;
+  world.player.skills.translocations.level = 44;
+  world.player.skills.spellcasting.level = 52;
   world.player.stats.xl = 8;
   world.player.stats.baseInt = 22;
   recomputePlayerStats(world.player);
@@ -1586,8 +1586,8 @@ test('DCSS Spellbook Library & Memorization: picking up tomes adds to Library wi
   assert.equal(world.player.knownSpells.includes('fireStorm'), false);
 
   // Train Fire Magic + Spellcasting to unlock Fireball; XL < circle must block, XL >= circle must succeed
-  world.player.skills.fireMagic.level = 8;
-  world.player.skills.spellcasting.level = 6;
+  world.player.skills.fireMagic.level = 30;
+  world.player.skills.spellcasting.level = 22;
   world.player.stats.xl = 4;
   recomputePlayerStats(world.player);
   const blockedByXl = memorizeSpellFromLibrary(world, 'fireball');
@@ -1596,7 +1596,7 @@ test('DCSS Spellbook Library & Memorization: picking up tomes adds to Library wi
   world.player.stats.xl = 5;
   recomputePlayerStats(world.player);
   const maxLvls = getMaxSpellLevels(world.player);
-  assert.equal(maxLvls, 2 * 6 + 5 - 1, 'Spell level pool must equal (2 * Spellcasting) + XL - 1');
+  assert.equal(maxLvls, 2 * 6 + 5 - 1, 'Spell level pool must equal (2 * scaled Spellcasting) + XL - 1');
   const usedBefore = getUsedSpellLevels(world.player);
   const memOk = memorizeSpellFromLibrary(world, 'fireball');
   assert.equal(memOk.ok, true, `Memorizing Fireball should succeed once trained at XL 5: ${memOk.reason}`);
@@ -1648,7 +1648,7 @@ test('Gameplay fixes: 21-spell cap + Scroll of Amnesia, Armour Enchant picker, M
   assert.equal(MAX_MEMORIZED_SPELLS, 21);
   const spellW = createInitialWorld(9101, undefined, 1, undefined, undefined, true, 'fighter');
   spellW.player.stats.xl = 27;
-  for (const sk of ALL_SKILLS) spellW.player.skills[sk].level = 27;
+  for (const sk of ALL_SKILLS) spellW.player.skills[sk].level = 99;
   recomputePlayerStats(spellW.player);
   assert.equal(getMaxSpellLevels(spellW.player), 2 * 27 + 27 - 1);
 

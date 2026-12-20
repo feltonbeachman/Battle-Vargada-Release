@@ -7,11 +7,12 @@ import {
   getTrackMoodForIndex,
   selectTrackIndexForSetting,
 } from './audio';
-import { DAY_SKYBOX_THEMES, GOD_LIST, ITEMS, NIGHT_SKYBOX_THEMES, SPELLS, TALISMAN_FORM_META, computeRankProfile, pickBalancedDungeonLoot } from './content';
+import { DAY_SKYBOX_THEMES, ENEMY_SPECS, GOD_LIST, ITEMS, NIGHT_SKYBOX_THEMES, SPELLS, TALISMAN_FORM_META, computeRankProfile, pickBalancedDungeonLoot } from './content';
 import { parseDialogueHighlights } from './dialogueHighlight';
-import { ALL_SKYBOXES, SKYBOX_LABELS, generateDungeon, getDungeonDecorColliderRadius, worldToGrid } from './dungeon';
+import { ALL_SKYBOXES, SKYBOX_LABELS, generateDungeon, generateWildernessAmbush, getDungeonDecorColliderRadius, worldToGrid } from './dungeon';
 import { buildDungeonStairs3D } from './dungeonStairs3d';
 import { buildPlayerDollRig, shouldShowShapeshiftWeaponLimb } from './firstPerson3d';
+import { SingleLoopScheduler, computeSafeFrameDeltaSec } from './frameClock';
 import {
   buildUniqueBodyArmor3D,
   buildUniqueHeadgear3D,
@@ -20,16 +21,28 @@ import {
   resolveWeaponSculptId,
 } from './gearModels3d';
 import { resolveActiveBoundAction } from './hudHelpers';
+import {
+  DEFAULT_KEYBINDINGS,
+  formatKeyCodeLabel,
+  isDefaultKeyBindings,
+  isRebindableKeyCode,
+  loadKeyBindings,
+  rebindControlAction,
+  resetKeyBindings,
+  saveKeyBindings,
+} from './keybindings';
 import { DARK_UNDERCURRENT_RUMORS, TOWN_DELIVERY_ITEMS } from './lore';
 import {
   AUTOSAVE_STORAGE_KEY,
+  GAME_VERSION,
   GRAVEYARD_STORAGE_KEY,
   computeRunScore,
   computeSpeedScore,
   purgeLegacyDevSaves,
   recordGraveyardEntry,
 } from './persistence';
-import { buildPsxHumanoidRig, buildPsxMonsterRig, resolveCitizenPreset } from './psxModels';
+import { buildPsxLoot3DModel } from './psxLootModels';
+import { buildPsxHumanoidRig, buildPsxMonsterRig, resolveSummonArchetype, resolveCitizenPreset } from './psxModels';
 import { createRoughSurfaceMaterial } from './roughTextures';
 import { enforcePsxStyle } from './styleEnforcer';
 import {
@@ -113,7 +126,7 @@ test('resolveActiveBoundAction prioritizes bound quick-item (Heal Wounds) over M
   } as unknown as HudSnapshot;
   const boundSpell = resolveActiveBoundAction(spellHud);
   assert.equal(boundSpell.kind, 'spell');
-  assert.equal(boundSpell.label, 'MAGIC DART');
+  assert.equal(boundSpell.label, 'SPARK');
   assert.equal(boundSpell.countText, '5/5');
   assert.equal(boundSpell.showBar, true, 'Bound spells should display the charge bar');
 });
@@ -2147,8 +2160,9 @@ test('Shipping release: instant enchant scrolls, bazaar consumables/scrolls + ra
   assert.ok(p120.enemyCountBonus <= 5, `Max Rank enemy count bonus should stay balanced (got ${p120.enemyCountBonus})`);
 
   // 5. Fresh per-player localStorage keys & legacy dev save cleanup
-  assert.equal(AUTOSAVE_STORAGE_KEY, 'battle_vargada_autosave_v1');
-  assert.equal(GRAVEYARD_STORAGE_KEY, 'battle_vargada_graveyard_v1');
+  assert.equal(GAME_VERSION, 'Alpha 0.1.1');
+  assert.equal(AUTOSAVE_STORAGE_KEY, 'battle_vargada_alpha010_autosave');
+  assert.equal(GRAVEYARD_STORAGE_KEY, 'battle_vargada_alpha010_graveyard');
   assert.equal(typeof purgeLegacyDevSaves, 'function');
 });
 
@@ -2195,6 +2209,276 @@ test('Leg armor availability matches other armor slots across dungeon loot and t
   );
 });
 
+test('Alpha 0.1.0 frame scheduler prevents stacked RAF loops and clamps/skips bad frame deltas', () => {
+  // 1. Delta clamping & duplicate-timestamp protection
+  assert.equal(computeSafeFrameDeltaSec(1000, 1000).shouldStep, false, 'Duplicate timestamp must not step');
+  assert.equal(computeSafeFrameDeltaSec(1000.2, 1000).shouldStep, false, 'Sub-0.5ms burst must not step');
+  assert.equal(computeSafeFrameDeltaSec(995, 1000).shouldStep, false, 'Backwards clock must not step');
+  const normal = computeSafeFrameDeltaSec(1016.67, 1000);
+  assert.equal(normal.shouldStep, true);
+  assert.ok(Math.abs(normal.dt - 0.01667) < 0.0005);
+  const clamped = computeSafeFrameDeltaSec(5000, 1000);
+  assert.equal(clamped.shouldStep, true);
+  assert.equal(clamped.dt, 0.05, 'Large pause gap must clamp to 0.05s');
 
+  // 2. SingleLoopScheduler guarantees at most 1 live loop even if schedule() is called repeatedly
+  let nextHandle = 1;
+  const liveRaf = new Map<number, FrameRequestCallback>();
+  const requestFn = (cb: FrameRequestCallback) => {
+    const id = nextHandle++;
+    liveRaf.set(id, cb);
+    return id;
+  };
+  const cancelFn = (id: number) => {
+    liveRaf.delete(id);
+  };
+  let executedCount = 0;
+  const scheduler = new SingleLoopScheduler();
 
+  const onDraw = (token: number) => {
+    executedCount++;
+    if (scheduler.isCurrent(token)) {
+      scheduler.schedule(onDraw, requestFn, cancelFn);
+    }
+  };
+  const t1 = scheduler.schedule(onDraw, requestFn, cancelFn);
+  const t2 = scheduler.schedule(onDraw, requestFn, cancelFn);
+  const t3 = scheduler.schedule(onDraw, requestFn, cancelFn);
+  assert.equal(scheduler.isCurrent(t1), false);
+  assert.equal(scheduler.isCurrent(t2), false);
+  assert.equal(scheduler.isCurrent(t3), true);
+  assert.equal(liveRaf.size, 1, 'Repeated schedule() calls must cancel prior RAFs and keep exactly 1 pending frame');
+
+  // Run one tick and ensure only 1 callback runs and re-schedules 1 callback
+  const [firstId, firstCb] = Array.from(liveRaf.entries())[0];
+  liveRaf.delete(firstId);
+  firstCb(16);
+  assert.equal(executedCount, 1);
+  assert.equal(liveRaf.size, 1);
+
+  scheduler.dispose(cancelFn);
+  assert.equal(liveRaf.size, 0, 'dispose() must clear pending frame handle');
+});
+
+test('Alpha 0.1.0 port towns & water towns never spawn trees, rocks, or bushes on water or ocean', () => {
+  const settlements = getSettlementsInBounds(4021, -450, 450, -450, 450);
+  const waterOrPort = settlements.filter((s) => s.isPort || s.biome === 'swamp').slice(0, 12);
+  assert.ok(waterOrPort.length >= 3, `Expected port/water settlements to test (got ${waterOrPort.length})`);
+
+  for (const s of waterOrPort) {
+    const town = generateTownLayout(4021, s, 4);
+    const half = (town.gridSize * town.tileSize) / 2;
+    const isPort = town.archetype === 'seasidePort';
+    const waterKeySet = new Set(town.waterTiles.map((wt) => `${wt.gx},${wt.gz}`));
+    // Harbor shoreline is the west edge of column gx = gridSize - 6 (quayGx + 1); seaMesh extends east from half - 9.
+    const harborShorelineX = isPort
+      ? Math.min((town.gridSize - 6 - town.gridSize * 0.5) * town.tileSize, half - 9)
+      : Infinity;
+
+    const allFoliage = [
+      ...town.trees.map((t) => ({ kind: 'tree', x: t.x, z: t.z })),
+      ...(town.rocks ?? []).map((r) => ({ kind: 'rock', x: r.x, z: r.z })),
+      ...(town.bushes ?? []).map((b) => ({ kind: 'bush', x: b.x, z: b.z })),
+    ];
+
+    for (const f of allFoliage) {
+      if (isPort) {
+        assert.ok(
+          f.x < harborShorelineX - 0.8,
+          `${f.kind} in port town ${s.name} spawned on/over eastern harbor or ocean (x=${f.x.toFixed(2)}, shorelineX=${harborShorelineX.toFixed(2)})`,
+        );
+      }
+      const gx = worldToGrid(f.x, town.gridSize, town.tileSize);
+      const gz = worldToGrid(f.z, town.gridSize, town.tileSize);
+      assert.equal(
+        waterKeySet.has(`${gx},${gz}`),
+        false,
+        `${f.kind} in ${s.name} spawned directly on a water tile (${gx},${gz})`,
+      );
+      for (const wt of town.waterTiles) {
+        const wcx = (wt.gx - town.gridSize * 0.5 + 0.5) * town.tileSize;
+        const wcz = (wt.gz - town.gridSize * 0.5 + 0.5) * town.tileSize;
+        assert.ok(
+          Math.hypot(f.x - wcx, f.z - wcz) >= town.tileSize * 0.72,
+          `${f.kind} in ${s.name} overhangs water tile (${wt.gx},${wt.gz})`,
+        );
+      }
+    }
+  }
+});
+
+test('Alpha 0.1.0 ambushes place flanking enemies across both left and right woodland edges', () => {
+  for (const style of ['road', 'openField'] as const) {
+    const ambush = generateWildernessAmbush(9102, 5, {
+      openField: style === 'openField',
+      lethality: 'standard',
+    });
+    const leftFlankers = ambush.enemySpawns.filter((sp) => sp.x <= -14);
+    const rightFlankers = ambush.enemySpawns.filter((sp) => sp.x >= 14);
+    assert.ok(
+      leftFlankers.length >= 2,
+      `${style} ambush must place at least 2 left-side woodland flankers (got ${leftFlankers.length})`,
+    );
+    assert.ok(
+      rightFlankers.length >= 2,
+      `${style} ambush must place at least 2 right-side woodland flankers (got ${rightFlankers.length})`,
+    );
+  }
+});
+
+test('Alpha 0.1.0 fetch quests raise Rank, Scroll of Butterflies spawns fluttering butterflies, and relic/ogre/spell/save polish holds', () => {
+  // 1. Fetch quest completion meaningfully raises Rank (>= 3.0) so endless courier farming escalates danger
+  const world = createWorld(8844, 'fighter');
+  const startRank = world.rank;
+  const nearby = getSettlementsInBounds(world.worldSeed, world.currentSettlement.wx - 120, world.currentSettlement.wx + 120, world.currentSettlement.wz - 120, world.currentSettlement.wz + 120);
+  const dest = nearby.find((s) => s.id !== world.currentSettlement.id) ?? world.currentSettlement;
+  world.activeQuests.push({
+    id: 'test_fetch_rank',
+    title: 'Test Courier Ledger',
+    kind: 'deliverItem',
+    summary: 'Deliver sealed ledger.',
+    giverName: world.town.npcs[0]?.name ?? 'Keeper',
+    giverRole: world.town.npcs[0]?.role ?? 'innkeeper',
+    giverSettlementId: world.currentSettlement.id,
+    giverSettlementName: world.currentSettlement.name,
+    giverWx: world.currentSettlement.wx,
+    giverWz: world.currentSettlement.wz,
+    targetDungeonName: dest.name,
+    targetDungeonSeed: dest.seed,
+    targetDungeonBiome: dest.biome,
+    targetDungeonSkybox: dest.skyboxTheme,
+    targetSettlementId: dest.id,
+    targetSettlementName: dest.name,
+    targetDepth: 1,
+    difficultyTier: 1,
+    relicName: 'SEALED LEDGER',
+    wx: dest.wx,
+    wz: dest.wz,
+    rewardGold: 200,
+    rewardXp: 150,
+    rewardItemId: 'potionHealWounds',
+    rewardSpellId: null,
+    status: 'active',
+    isNonCombat: true,
+    deliveryItemName: 'SEALED LEDGER',
+  });
+  const traveled = travelToSettlement(world, dest, [], { skipAmbush: true, mode: 'foot' });
+  assert.equal(traveled, true, 'Foot travel to destination town should succeed');
+  assert.equal(world.feedText.includes('DAY '), false, 'Travel arrival banner must never mention DAY');
+  const turnedIn = completeCourierQuestsInCurrentTown(world, []);
+  assert.ok(turnedIn >= 1, 'Courier quest should complete at destination town');
+  assert.ok(
+    world.rank - startRank >= 3.0,
+    `Completing a fetch quest must meaningfully raise Rank (delta=${(world.rank - startRank).toFixed(2)})`,
+  );
+
+  // 2. Scroll of Butterflies spawns 4 butterfly summons (mapped to glassMoth, never gnoll)
+  addItemToInventory(world.player, 'scrollButterflies', 1);
+  world.locationMode = 'dungeon';
+  world.allies = [];
+  const used = useConsumableItem(world, 'scrollButterflies', []);
+  assert.equal(used, true);
+  assert.equal(world.allies.length, 4, 'Scroll of Butterflies should spawn 4 fluttering butterflies');
+  for (const ally of world.allies) {
+    assert.equal(ally.kind, 'butterfly');
+    assert.equal(resolveSummonArchetype(ally.kind), 'glassMoth', 'Butterfly summon must render as winged moth/butterfly, never gnoll');
+  }
+
+  // 3. Dungeon quest relic uses bespoke multi-part Gothic Reliquary Shrine (not fallback potion bottle)
+  const relic = buildPsxLoot3DModel('dungeon_quest_relic');
+  const relicMeshes = countMeshes(relic.group);
+  assert.ok(relicMeshes.length >= 10, `Dungeon quest relic must be a detailed multi-part shrine (got ${relicMeshes.length} meshes)`);
+  relic.dispose();
+
+  // 4. Ogres no longer claim to have two heads
+  assert.equal(ENEMY_SPECS.ogre.name.toUpperCase().includes('TWO-HEADED'), false);
+  assert.equal(ENEMY_SPECS.twoHeadedOgre.name.toUpperCase().includes('TWO-HEADED'), false);
+
+  // 5. Overhauled minimal original spell & consumable names (no DCSS copies)
+  assert.equal(SPELLS.magicDart.name, 'Spark');
+  assert.equal(SPELLS.fireball.name, 'Pyre');
+  assert.equal(SPELLS.ozocubuArmour.name, 'Ice Coat');
+  assert.equal(SPELLS.maxwellCoupling.name, 'Thunder');
+  assert.equal(ITEMS.potionLignification.name, 'Ironbark');
+  assert.equal(ITEMS.scrollAcquirement.name, 'Fortune');
+  assert.equal(ITEMS.potionBrilliance.name, 'Clarity');
+
+  // 6. Legacy v1 saves are purged when purgeLegacyDevSaves runs
+  const fakeStoreData = new Map<string, string>([
+    ['battle_vargada_autosave_v1', '{"old":true}'],
+    ['battle_vargada_graveyard_v1', '[]'],
+    [AUTOSAVE_STORAGE_KEY, '{"fresh":true}'],
+  ]);
+  const fakeStorage = {
+    getItem: (k: string) => fakeStoreData.get(k) ?? null,
+    setItem: (k: string, v: string) => { fakeStoreData.set(k, v); },
+    removeItem: (k: string) => { fakeStoreData.delete(k); },
+  };
+  purgeLegacyDevSaves(fakeStorage);
+  assert.equal(fakeStoreData.has('battle_vargada_autosave_v1'), false, 'Old v1 autosave must be purged');
+  assert.equal(fakeStoreData.has('battle_vargada_graveyard_v1'), false, 'Old v1 graveyard must be purged');
+  assert.equal(fakeStoreData.has(AUTOSAVE_STORAGE_KEY), true, 'New Alpha 0.1.0 autosave key must remain intact');
+});
+
+test('Rebindable controls support formatting, conflict-swapping, persistence, and reset to defaults', () => {
+  assert.equal(formatKeyCodeLabel('KeyE'), 'E');
+  assert.equal(formatKeyCodeLabel('Space'), 'SPACE');
+  assert.equal(formatKeyCodeLabel('ShiftLeft'), 'L-SHIFT');
+  assert.equal(formatKeyCodeLabel('Digit4'), '4');
+  assert.equal(isRebindableKeyCode('Escape'), false, 'Escape stays reserved for cancel/close');
+  assert.equal(isRebindableKeyCode('KeyR'), true);
+  assert.equal(isDefaultKeyBindings(DEFAULT_KEYBINDINGS), true);
+
+  // Rebinding to an unused key updates cleanly
+  const rebound = rebindControlAction(DEFAULT_KEYBINDINGS, 'useBound', 'KeyR');
+  assert.equal(rebound.useBound, 'KeyR');
+  assert.equal(isDefaultKeyBindings(rebound), false);
+
+  // Rebinding to a key already used by another action swaps cleanly without collisions
+  const swapped = rebindControlAction(rebound, 'interact', 'KeyR');
+  assert.equal(swapped.interact, 'KeyR');
+  assert.equal(swapped.useBound, 'KeyF', 'Previous owner must receive the displaced key');
+  assert.equal(new Set(Object.values(swapped)).size, Object.keys(swapped).length, 'All bound keys must remain unique');
+
+  // Persistence round-trip + reset
+  const store = new Map<string, string>();
+  const mockStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => { store.set(k, v); },
+    removeItem: (k: string) => { store.delete(k); },
+  };
+  saveKeyBindings(swapped, mockStorage);
+  const loaded = loadKeyBindings(mockStorage);
+  assert.deepEqual(loaded, swapped);
+
+  const restored = resetKeyBindings(mockStorage);
+  assert.deepEqual(restored, DEFAULT_KEYBINDINGS);
+  assert.deepEqual(loadKeyBindings(mockStorage), DEFAULT_KEYBINDINGS);
+});
+
+test('Wands are instant-use Sigils, and all items, spells, and grimoires have minimal non-DCSS names', () => {
+  const forbiddenDcss = /\b(wand|eudemon|lajatang|trishula|orcbow|ozocubu|maxwell|trismegistus|necronomicon|spriggan|cerebov|trog|olgreb|dispater|geryon|gyre|gimble|majin|gong|octopus)\b/i;
+
+  const sigilItems = Object.values(ITEMS).filter((it) => it.category === 'wand');
+  assert.equal(sigilItems.length, 11);
+  for (const sigil of sigilItems) {
+    assert.ok(sigil.name.endsWith('Sigil'), `Expected instant-use Sigil name for ${sigil.id}, got ${sigil.name}`);
+    assert.equal(/\bwand\b/i.test(sigil.name), false, `Item ${sigil.id} must not say Wand`);
+    assert.equal(/\bwand\b/i.test(sigil.description), false, `Item ${sigil.id} description must not say Wand`);
+  }
+
+  for (const [id, it] of Object.entries(ITEMS)) {
+    assert.equal(forbiddenDcss.test(it.name), false, `Item ${id} still has DCSS/Wand term: ${it.name}`);
+    assert.equal(/\bof\b|\bthe\b/i.test(it.name), false, `Item ${id} should be minimal without 'of'/'the': ${it.name}`);
+    const words = it.name.trim().split(/\s+/).length;
+    const maxWords = it.category === 'tome' ? 3 : 2;
+    assert.ok(words <= maxWords, `Item ${id} (${it.name}) exceeds ${maxWords} words`);
+  }
+
+  for (const [id, sp] of Object.entries(SPELLS)) {
+    assert.equal(forbiddenDcss.test(sp.name), false, `Spell ${id} still has DCSS term: ${sp.name}`);
+    const words = sp.name.trim().split(/\s+/).length;
+    assert.ok(words <= 2, `Spell ${id} (${sp.name}) exceeds 2 words`);
+  }
+});
 

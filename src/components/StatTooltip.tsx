@@ -74,7 +74,7 @@ export const STAT_HELP: Record<
   charges: {
     title: 'CHARGES',
     accentColor: '#93c5fd',
-    description: 'Per-circle spell casts remaining.',
+    description: 'Per-tier spell casts remaining.',
     details: [],
   },
   xp: {
@@ -270,19 +270,19 @@ export const STATUS_HELP: Record<
     description: 'Hidden from foes without See Invisible.',
   },
   lignification: {
-    title: 'TREE FORM',
+    title: 'IRONBARK',
     accentColor: '#86efac',
-    description: 'Rooted in bark; massive AC and poison immunity, cannot move.',
+    description: 'Rooted in ironbark; massive AC and poison immunity, cannot move.',
   },
   enlightenment: {
-    title: 'ENLIGHTENED',
+    title: 'FEATHERLIGHT',
     accentColor: '#fef08a',
-    description: 'Heightened arcane perception, willpower, and spell insight.',
+    description: 'Weightless leap, heightened willpower, and arcane focus.',
   },
   ambrosia: {
-    title: 'AMBROSIA',
+    title: 'NECTAR',
     accentColor: '#fde047',
-    description: 'Rapidly regenerates health and arcane vigor while confused.',
+    description: 'Rapidly regenerates health and restores spell tiers in a dizzy haze.',
   },
   fogCloud: {
     title: 'FOG VEIL',

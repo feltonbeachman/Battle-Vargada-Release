@@ -3,7 +3,6 @@ import {
   ABYSS_ENEMY_ARCHETYPES,
   ALL_SKILLS,
   ALL_SPELL_CIRCLES,
-  CIRCLE_ROMAN,
   CLASSES,
   DCSS_ARTIFACT_POOL,
   ENEMY_SPECS,
@@ -23,6 +22,7 @@ import {
   getItemDef,
   getItemRarity,
   isUltraLootItem,
+  skillToLegacy27,
   skillXpForNextLevel,
   xpRequiredForNextLevel,
 } from './content';
@@ -225,7 +225,7 @@ function recomputeRpEpithet(rp: HeroRpState): void {
 }
 
 function appendChronicle(world: SimWorld, entry: string): void {
-  world.rp.chronicle.unshift(`Day ${world.worldDay}: ${entry}`);
+  world.rp.chronicle.unshift(entry);
   if (world.rp.chronicle.length > 14) {
     world.rp.chronicle.length = 14;
   }
@@ -349,23 +349,23 @@ const STATUS_META: Record<StatusEffectId, { label: string; positive: boolean }> 
   berserkExhaust: { label: 'EXHAUSTED', positive: false },
   haste: { label: 'HASTE', positive: true },
   might: { label: 'MIGHT', positive: true },
-  brilliance: { label: 'BRILLIANCE', positive: true },
+  brilliance: { label: 'CLARITY', positive: true },
   berserk: { label: 'BERSERK', positive: true },
-  icyArmour: { label: 'FROST WARD', positive: true },
-  repelMissiles: { label: 'REPEL MSL', positive: true },
+  icyArmour: { label: 'ICE COAT', positive: true },
+  repelMissiles: { label: 'WIND VEIL', positive: true },
   resistance: { label: 'RESISTANCE', positive: true },
   antidoteWard: { label: 'ANTIDOTE WARD', positive: true },
   wellFed: { label: 'WELL-FED', positive: true },
   steadyNerves: { label: 'STEADY NERVES', positive: true },
   invisibility: { label: 'INVISIBLE', positive: true },
-  lignification: { label: 'TREE FORM', positive: true },
-  enlightenment: { label: 'ENLIGHTENED', positive: true },
-  ambrosia: { label: 'AMBROSIA', positive: true },
+  lignification: { label: 'IRONBARK', positive: true },
+  enlightenment: { label: 'FEATHERLIGHT', positive: true },
+  ambrosia: { label: 'NECTAR', positive: true },
   fogCloud: { label: 'FOG VEIL', positive: true },
   mutated: { label: 'MUTAGENIC', positive: false },
   swiftness: { label: 'SWIFTNESS', positive: true },
-  deathChannel: { label: 'DEATH CHANNEL', positive: true },
-  battlesphere: { label: 'BATTLESPHERE', positive: true },
+  deathChannel: { label: 'REAP', positive: true },
+  battlesphere: { label: 'ORB', positive: true },
   stealthVeil: { label: 'STEALTH', positive: true },
 };
 
@@ -529,10 +529,10 @@ type SpellCasterLike = Pick<
 
 export function getSpellSchoolAverage(player: SpellCasterLike, spellId: SpellId): number {
   const spell = SPELLS[spellId];
-  if (!spell || !spell.schools.length) return player.skills?.spellcasting?.level ?? 0;
+  if (!spell || !spell.schools.length) return skillToLegacy27(player.skills?.spellcasting?.level ?? 0);
   let sum = 0;
   for (const s of spell.schools) {
-    sum += player.skills?.[s]?.level ?? 0;
+    sum += skillToLegacy27(player.skills?.[s]?.level ?? 0);
   }
   return sum / spell.schools.length;
 }
@@ -542,9 +542,9 @@ export function isSpellUnlockedBySkills(player: SpellCasterLike, spellId: SpellI
   if (!spell) return false;
   if (player.godId && player.godId !== 'none' && GODS[player.godId]?.forbidsSpells) return false;
   if (spell.circle <= 1 || spell.minSchoolSkill <= 0) return true;
-  const sc = player.skills?.spellcasting?.level ?? 0;
+  const sc = skillToLegacy27(player.skills?.spellcasting?.level ?? 0);
   const bestSchool = spell.schools.reduce(
-    (best, id) => Math.max(best, player.skills?.[id]?.level ?? 0),
+    (best, id) => Math.max(best, skillToLegacy27(player.skills?.[id]?.level ?? 0)),
     0,
   );
   const effective = bestSchool + sc * 0.55 + Math.max(0, player.stats.xl - 1) * 0.15;
@@ -563,7 +563,7 @@ export function getSpellFailureRate(player: SpellCasterLike, spellId: SpellId): 
   if (cls?.forbidsSpells) return 100;
   if (player.godId && player.godId !== 'none' && GODS[player.godId]?.forbidsSpells) return 100;
 
-  const sc = player.skills?.spellcasting?.level ?? 0;
+  const sc = skillToLegacy27(player.skills?.spellcasting?.level ?? 0);
   const schoolAvg = getSpellSchoolAverage(player, spellId);
   const intel = player.stats.int;
 
@@ -622,7 +622,7 @@ export function computeMaxSpellSlots(player: PlayerState): SpellSlotPool {
 
   const xl = player.stats.xl;
   const intel = player.stats.int;
-  const sc = player.skills?.spellcasting?.level ?? 0;
+  const sc = skillToLegacy27(player.skills?.spellcasting?.level ?? 0);
   const magicSchools: SkillId[] = [
     'conjurations',
     'fireMagic',
@@ -632,7 +632,7 @@ export function computeMaxSpellSlots(player: PlayerState): SpellSlotPool {
     'translocations',
   ];
   const highestSchool = magicSchools.reduce(
-    (best, id) => Math.max(best, player.skills?.[id]?.level ?? 0),
+    (best, id) => Math.max(best, skillToLegacy27(player.skills?.[id]?.level ?? 0)),
     0,
   );
   const effectiveCaster = sc + highestSchool * 0.55;
@@ -680,15 +680,15 @@ export function replenishSpellSlots(player: PlayerState): void {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// DCSS-STYLE SKILL SPECIALIZATION (OFF / + TRAIN / * FOCUS)
-// Immediate XP distribution across active skills with steep non-linear XP ramp!
+// BINARY SKILL TRAINING (OFF / + TRAIN) · SCALED 0..99 CAP
+// Immediate equal XP distribution across all active skills with non-linear ramp.
 // ═══════════════════════════════════════════════════════════════════════════════
 export function getSkillTrainingShares(skills: PlayerSkills): Record<SkillId, number> {
   let totalWeight = 0;
   for (const id of ALL_SKILLS) {
     const st = skills[id];
     if (!st || st.level >= MAX_SKILL_LEVEL) continue;
-    totalWeight += st.mode === 'focus' ? 2 : st.mode === 'train' ? 1 : 0;
+    totalWeight += st.mode === 'train' ? 1 : 0;
   }
   const shares = {} as Record<SkillId, number>;
   for (const id of ALL_SKILLS) {
@@ -696,7 +696,7 @@ export function getSkillTrainingShares(skills: PlayerSkills): Record<SkillId, nu
     if (!st || st.level >= MAX_SKILL_LEVEL || totalWeight <= 0) {
       shares[id] = 0;
     } else {
-      const w = st.mode === 'focus' ? 2 : st.mode === 'train' ? 1 : 0;
+      const w = st.mode === 'train' ? 1 : 0;
       shares[id] = Math.round((w / totalWeight) * 100);
     }
   }
@@ -710,14 +710,13 @@ export function setSkillTrainingMode(
 ): void {
   const st = world.player.skills[skillId];
   if (!st) return;
-  st.mode = mode;
+  st.mode = mode === 'train' ? 'train' : 'off';
 }
 
 export function cycleSkillTrainingMode(world: SimWorld, skillId: SkillId): SkillTrainingMode {
   const st = world.player.skills[skillId];
   if (!st) return 'off';
-  const next: SkillTrainingMode =
-    st.mode === 'off' ? 'train' : st.mode === 'train' ? 'focus' : 'off';
+  const next: SkillTrainingMode = st.mode === 'off' ? 'train' : 'off';
   st.mode = next;
   return next;
 }
@@ -742,7 +741,7 @@ export function distributeSkillXp(
     for (const id of ALL_SKILLS) {
       const st = skills[id];
       if (!st || st.level >= MAX_SKILL_LEVEL) continue;
-      const w = st.mode === 'focus' ? 2 : st.mode === 'train' ? 1 : 0;
+      const w = st.mode === 'train' ? 1 : 0;
       if (w > 0) targets.push({ id, weight: w });
     }
     if (targets.length === 0 && skills.fighting.level < MAX_SKILL_LEVEL) {
@@ -763,7 +762,7 @@ export function distributeSkillXp(
     const prevInt = Math.floor(st.level);
 
     let skillLoopGuard = 0;
-    while (Number.isFinite(remaining) && remaining > 0.001 && st.level < MAX_SKILL_LEVEL && skillLoopGuard++ < 64) {
+    while (Number.isFinite(remaining) && remaining > 0.001 && st.level < MAX_SKILL_LEVEL && skillLoopGuard++ < 128) {
       const curInt = Math.floor(st.level);
       const frac = st.level - curInt;
       const costForLevel = Math.max(1, skillXpForNextLevel(curInt));
@@ -1029,15 +1028,15 @@ export function recomputePlayerStats(player: PlayerState): void {
     evBonus -= 5;
   }
 
-  const fightingLvl = sk?.fighting?.level ?? 0;
-  const armourLvl = sk?.armour?.level ?? 0;
-  const dodgingLvl = sk?.dodging?.level ?? 0;
-  const shieldsLvl = sk?.shields?.level ?? 0;
-  const rangedLvl = sk?.ranged?.level ?? 0;
-  const spellcastingLvl = sk?.spellcasting?.level ?? 0;
-  const conjLvl = sk?.conjurations?.level ?? 0;
-  const hexesLvl = sk?.hexes?.level ?? 0;
-  const stealthLvl = sk?.stealth?.level ?? 0;
+  const fightingLvl = skillToLegacy27(sk?.fighting?.level ?? 0);
+  const armourLvl = skillToLegacy27(sk?.armour?.level ?? 0);
+  const dodgingLvl = skillToLegacy27(sk?.dodging?.level ?? 0);
+  const shieldsLvl = skillToLegacy27(sk?.shields?.level ?? 0);
+  const rangedLvl = skillToLegacy27(sk?.ranged?.level ?? 0);
+  const spellcastingLvl = skillToLegacy27(sk?.spellcasting?.level ?? 0);
+  const conjLvl = skillToLegacy27(sk?.conjurations?.level ?? 0);
+  const hexesLvl = skillToLegacy27(sk?.hexes?.level ?? 0);
+  const stealthLvl = skillToLegacy27(sk?.stealth?.level ?? 0);
 
   const bodyMelded = isSlotMelded(player, 'bodyId', getItemDef);
   const legsMelded = isSlotMelded(player, 'legsId', getItemDef);
@@ -2248,8 +2247,10 @@ function finalizeNonCombatQuest(
   recomputePlayerStats(world.player);
   world.rp.renown += 4;
   recomputeRpEpithet(world.rp);
-  // Peaceful errands never reduce Rank; they only nudge it up very gradually compared to dungeon combat
-  advanceRank(world, 0.25);
+  // Completing fetch/courier quests noticeably escalates Rank so endless safe errand grinding
+  // outpaces combat strength and forces a careful balance between errands and dungeon delves.
+  const errandRankBump = 3.2 + Math.min(1.8, (q.rewardGold ?? 100) / 350);
+  advanceRank(world, errandRankBump);
 
   const recipient = npcDisplayName ?? q.recipientName ?? 'a local contact';
   const chronicleLine = q.deliveryItemName
@@ -2689,7 +2690,7 @@ export function buyFromTownBuilding(
       extraNote = ' · EQUIPPED!';
     } else if (def.category === 'talisman' && !eq.talismanId) {
       eq.talismanId = itemId;
-      extraNote = ' · SHAPESHIFTED!';
+      extraNote = ' · MORPHED!';
     } else if (def.category === 'evocable') {
       getEvocableCharges(world.player, itemId);
     }
@@ -2868,8 +2869,8 @@ export function restAtTavern(
   p.hp = p.maxHp;
 
   world.feedText = feast
-    ? `FEASTED & RESTED UNTIL MORNING (DAY ${world.worldDay} · 07:00) · HP & SPELLS FULL!`
-    : `RESTED UNTIL MORNING (DAY ${world.worldDay} · 07:00) · HP & SPELLS FULL!`;
+    ? 'FEASTED & RESTED UNTIL MORNING · HP & SPELLS FULL!'
+    : 'RESTED UNTIL MORNING · HP & SPELLS FULL!';
   world.feedTimer = 3.8;
   world.whisperText = building.rumor.toUpperCase();
   world.whisperTimer = 4.6;
@@ -3301,6 +3302,13 @@ export function startWildernessAmbush(
       world.stats.questsCompleted,
     );
     if (es.isBoss) e.isBoss = true;
+    // Ambush raiders & woodland flankers are lying in wait and immediately begin closing in
+    const distFromPlayer = Math.hypot(es.x - p.x, es.z - p.z);
+    if (distFromPlayer <= 42) {
+      e.aiState = 'pursue';
+      e.lastKnownPlayerX = p.x;
+      e.lastKnownPlayerZ = p.z;
+    }
     return e;
   });
   const loots: LootState[] = dungeon.lootSpawns.map((ls) => ({
@@ -3580,10 +3588,7 @@ export function travelToSettlement(
   p.hp = p.maxHp;
 
   const costNote = shouldChargeFare && chosenOption.cost > 0 ? ` (-${chosenOption.cost}G)` : '';
-  world.feedText =
-    days > 0
-      ? `${settlement.name.toUpperCase()} · DAY ${world.worldDay}${costNote}`
-      : `${settlement.name.toUpperCase()}`;
+  world.feedText = `${settlement.name.toUpperCase()}${costNote}`;
   world.feedTimer = 3.2;
 
   const incomingErrand = world.activeQuests.find(
@@ -4367,12 +4372,12 @@ export function equipItem(
     const unequipSuffix = unequippedCount > 0 ? ` · ${unequippedCount} GEAR UNEQUIPPED` : '';
     if (tProf && tProf.hpPenaltyPct > 0) {
       const pct = Math.round(tProf.hpPenaltyPct * 100);
-      world.feedText = `SHAPESHIFTED: ${def.name.toUpperCase()} — LOW SKILL (${tProf.shapeshiftSkill.toFixed(0)}/${tProf.minSkill}): -${pct}% MAX HP!${unequipSuffix}`;
+      world.feedText = `MORPHED: ${def.name.toUpperCase()} — LOW MORPH (${tProf.shapeshiftSkill.toFixed(0)}/${tProf.minSkill}): -${pct}% MAX HP!${unequipSuffix}`;
     } else {
       world.feedText =
         meldedCount > 0
-          ? `SHAPESHIFTED: ${def.name.toUpperCase()} (${meldedCount} SLOTS MELDED${unequipSuffix})`
-          : `SHAPESHIFTED: ${def.name.toUpperCase()}!`;
+          ? `MORPHED: ${def.name.toUpperCase()} (${meldedCount} SLOTS MELDED${unequipSuffix})`
+          : `MORPHED: ${def.name.toUpperCase()}!`;
     }
     world.feedTimer = 3.4;
     return true;
@@ -4402,7 +4407,7 @@ export function equipAttackSpell(world: SimWorld, spellId: SpellId): boolean {
   if (!world.player.knownSpells.includes(spellId)) return false;
   world.player.equipment.equippedQuickItemId = null;
   world.player.equipment.equippedSpellId = spellId;
-  world.feedText = `[E] BOUND ${sp.name.toUpperCase()} (CIRCLE ${CIRCLE_ROMAN[sp.circle]})`;
+  world.feedText = `[E] BOUND ${sp.name.toUpperCase()} (TIER ${sp.circle})`;
   world.feedTimer = 2.4;
   return true;
 }
@@ -4464,7 +4469,7 @@ export function getMaxSpellLevels(player: SpellCasterLike): number {
   const cls = CLASSES[player.classId];
   if (cls?.forbidsSpells) return 0;
   const xl = Math.max(1, Math.floor(player.stats.xl));
-  const sc = Math.max(0, Math.floor(player.skills?.spellcasting?.level ?? 0));
+  const sc = Math.max(0, Math.floor(skillToLegacy27(player.skills?.spellcasting?.level ?? 0)));
   return Math.max(1, 2 * sc + xl - 1);
 }
 
@@ -4586,17 +4591,16 @@ export function memorizeSpellFromLibrary(
   const usedLvls = getUsedSpellLevels(p);
   const maxLvls = getMaxSpellLevels(p);
   if (usedLvls + sp.circle > maxLvls) {
-    world.feedText = `NEED ${sp.circle} SPELL LVLS (${usedLvls}/${maxLvls}) — USE AMNESIA OR TRAIN SPELLCASTING!`;
+    world.feedText = `NEED ${sp.circle} MEMORY (${usedLvls}/${maxLvls}) — USE AMNESIA OR TRAIN MAGIC!`;
     world.feedTimer = 3.0;
-    return { ok: false, reason: `Need ${sp.circle} Spell Lvls` };
+    return { ok: false, reason: `Need ${sp.circle} Memory` };
   }
 
   const res = learnSpell(world, spellId);
   const nowUsed = getUsedSpellLevels(p);
-  const cLabel = CIRCLE_ROMAN[sp.circle];
   world.feedText = res.autoEquipped
-    ? `MEMORIZED ${sp.name.toUpperCase()} (C-${cLabel} · ${nowUsed}/${maxLvls} LVLS) — [E]`
-    : `MEMORIZED ${sp.name.toUpperCase()} (C-${cLabel} · ${nowUsed}/${maxLvls} LVLS)`;
+    ? `MEMORIZED ${sp.name.toUpperCase()} (TIER ${sp.circle} · ${nowUsed}/${maxLvls} MEM) — [E]`
+    : `MEMORIZED ${sp.name.toUpperCase()} (TIER ${sp.circle} · ${nowUsed}/${maxLvls} MEM)`;
   world.feedTimer = 3.0;
   return { ok: true };
 }
@@ -4947,7 +4951,9 @@ export function spawnSummonedAlly(
                   ? { name: 'Gilded Mercenary', hp: 115 + xl * 13, dmg: 25 + xl * 2.9, speed: 6.8, color: 0xf2c14e }
                   : kind === 'ashHound'
                     ? { name: 'Ash Hound', hp: 78 + xl * 10, dmg: 20 + xl * 2.5, speed: 8.2, color: 0x38bdf8 }
-                    : { name: 'Spectral Warden', hp: 96 + xl * 12, dmg: 24 + xl * 3, speed: 6.8, color: 0xc084fc };
+                    : kind === 'butterfly'
+                      ? { name: 'Fluttering Butterfly', hp: 44 + xl * 4, dmg: 3, speed: 6.8, color: 0xf472b6 }
+                      : { name: 'Spectral Warden', hp: 96 + xl * 12, dmg: 24 + xl * 3, speed: 6.8, color: 0xc084fc };
 
   const ally: SummonAllyState = {
     id: world.nextAllyId++,
@@ -5101,7 +5107,7 @@ function processAutomaticGodProcs(world: SimWorld, dt: number, events: SimEvent[
       if (depletedCircle) {
         p.spellSlots[depletedCircle] = Math.min(p.maxSpellSlots[depletedCircle], p.spellSlots[depletedCircle] + 1);
         syncDerivedSpellCharges(p);
-        trigger('vehumetRefill', 44, 'Circle Renewal', `VETH-RA PROCS: CIRCLE ${CIRCLE_ROMAN[depletedCircle]} +1 CHARGE!`);
+        trigger('vehumetRefill', 44, 'Tier Renewal', `VETH-RA PROCS: TIER ${depletedCircle} +1 CHARGE!`);
       }
     } else if (stars >= 5 && nearby9.length >= 3 && (timers.vehumetNova ?? 0) <= 0) {
       for (const e of nearby9) {
@@ -5125,13 +5131,13 @@ function processAutomaticGodProcs(world: SimWorld, dt: number, events: SimEvent[
         applyStatus(p, 'brilliance', 8.5);
         recomputePlayerStats(p);
         syncDerivedSpellCharges(p);
-        trigger('sifConvergence', 58, 'Library Convergence', `ORPHELA PROCS: CONVERGENCE (+1 TO ${refilled} CIRCLES)!`);
+        trigger('sifConvergence', 58, 'Library Convergence', `ORPHELA PROCS: CONVERGENCE (+1 TO ${refilled} TIERS)!`);
       }
     } else if (stars >= 1 && depletedDesc.length >= 1 && (timers.sifChannel ?? 0) <= 0) {
       const topC = depletedDesc[0];
       p.spellSlots[topC] = Math.min(p.maxSpellSlots[topC], p.spellSlots[topC] + 1);
       syncDerivedSpellCharges(p);
-      trigger('sifChannel', 30, 'Channel Circle', `ORPHELA PROCS: CHANNELED CIRCLE ${CIRCLE_ROMAN[topC]} +1!`);
+      trigger('sifChannel', 30, 'Channel Tier', `ORPHELA PROCS: CHANNELED TIER ${topC} +1!`);
     } else if (stars >= 2 && hpRatio <= 0.65 && (timers.sifWard ?? 0) <= 0) {
       applyStatus(p, 'icyArmour', 9.0);
       applyStatus(p, 'resistance', 8.0);
@@ -6229,7 +6235,7 @@ function applyDamageToEnemy(
       case 'heavy': dmg = Math.round(dmg * 1.38); break;
       case 'spectral': dmg = Math.round(dmg * 1.28); break;
       case 'vampirism': p.hp = Math.min(p.maxHp, p.hp + Math.max(3, Math.round(dmg * 0.16))); break;
-      case 'pain': dmg += Math.round((p.skills?.necromancy?.level ?? 0) * 2.2); break;
+      case 'pain': dmg += Math.round(skillToLegacy27(p.skills?.necromancy?.level ?? 0) * 2.2); break;
       case 'antimagic': enemy.silenceTimer = Math.max(enemy.silenceTimer, 5.0); break;
       case 'distortion': dmg += 12; if (!enemy.isBoss && !enemy.isGiga) enemy.confuseTimer = Math.max(enemy.confuseTimer, 3.0); break;
       case 'holyWrath': dmg = Math.round(dmg * 1.26); break;
@@ -6442,9 +6448,9 @@ export function evaluateWeaponHit(
           ? 1 + ((player.stats.str * 0.4 + player.stats.int * 0.35 + player.stats.dex * 0.25) - 10) * 0.048
           : 1 + (player.stats.str - 10) * 0.052;
   const destroyerMult = 1 + (player.stats.destroyerRank - 1) * 0.07;
-  const fightingSkill = player.skills?.fighting?.level ?? 0;
+  const fightingSkill = skillToLegacy27(player.skills?.fighting?.level ?? 0);
   const weaponSkillId = getWeaponSkillId(wClass);
-  const weaponSkill = player.skills?.[weaponSkillId]?.level ?? 0;
+  const weaponSkill = skillToLegacy27(player.skills?.[weaponSkillId]?.level ?? 0);
   const skillMult = (1 + fightingSkill * 0.026) * (1 + weaponSkill * 0.036);
   const twoHandedBonus = weapon.twoHanded ? 1.18 : 1.0;
 
@@ -6455,7 +6461,7 @@ export function evaluateWeaponHit(
   dmg *= computeHighGroundMult(player.y, enemy.y, false);
 
   // Distinct DCSS Weapon Class Identity + Stealth Ambush Stabbing!
-  const stealthSkill = player.skills?.stealth?.level ?? 0;
+  const stealthSkill = skillToLegacy27(player.skills?.stealth?.level ?? 0);
   const isUnawareTarget =
     !enemy.canSeePlayer || enemy.aiState === 'patrol' || enemy.aiState === 'alert';
   const ambushBonus = isUnawareTarget
@@ -6492,7 +6498,7 @@ export function evaluateWeaponHit(
   }
   if (wClass === 'staff' && weapon.enhancesSchool) {
     // Elemental Enhancer Staves: bonus elemental burst scaling with matching DCSS magic school!
-    const schoolLvl = player.skills?.[weapon.enhancesSchool]?.level ?? 0;
+    const schoolLvl = skillToLegacy27(player.skills?.[weapon.enhancesSchool]?.level ?? 0);
     dmg += 5 + schoolLvl * 2.0 + Math.max(0, player.stats.int - 10) * 0.65;
   }
 
@@ -6691,7 +6697,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
   }
   const leftAfter = p.spellSlots[circle];
   const maxForCircle = p.maxSpellSlots[circle];
-  const circleTag = `C-${CIRCLE_ROMAN[circle]} ${leftAfter}/${maxForCircle}`;
+  const circleTag = `T${circle} ${leftAfter}/${maxForCircle}`;
   p.cooldowns[`spell:${spellId}`] = spell.cooldown;
   p.cooldownTotals[`spell:${spellId}`] = spell.cooldown;
   // Strict 1-action-per-turn lock across spells & consumables
@@ -6708,7 +6714,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
   // School-specific spellpower: INT + Spellcasting + matching DCSS school skill + Enhancer Staff (+25%)
   const schoolPower = getSpellSchoolPower(p, spellId);
   const pwr = Math.max(0.38, 0.41 + (schoolPower - 100) / 430);
-  const scBonusMult = 1 + (p.skills?.spellcasting?.level ?? 0) * 0.032 + getSpellSchoolAverage(p, spellId) * 0.022;
+  const scBonusMult = 1 + skillToLegacy27(p.skills?.spellcasting?.level ?? 0) * 0.032 + getSpellSchoolAverage(p, spellId) * 0.022;
   const scaledDmg = Math.max(10, Math.round(spell.basePower * pwr));
   const fwdX = -Math.sin(p.yaw) * Math.cos(p.pitch);
   const fwdY = Math.sin(p.pitch);
@@ -6740,7 +6746,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
         { homing: true, ignoreEv: true },
       );
     }
-    world.feedText = `FOXFIRE LAUNCHED ×2 HOMING WISPS! (${circleTag})`;
+    world.feedText = `WISPS LAUNCHED ×2 HOMING SPARKS! (${circleTag})`;
     world.feedTimer = 1.8;
   } else if (spellId === 'scorch') {
     // Instant frontal 55° flash-burn cone (12.5m) ignoring EV + applying Vulnerable (+40% dmg)!
@@ -6760,7 +6766,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
     if (coneHits.length === 0) {
       p.spellSlots[circle] = remaining;
       syncDerivedSpellCharges(p);
-      world.feedText = 'SCORCH: NO FOES IN 12m FRONTAL CONE';
+      world.feedText = 'SEAR: NO FOES IN 12m FRONTAL CONE';
       world.feedTimer = 1.6;
       return false;
     }
@@ -6778,15 +6784,15 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
         splash: false,
       });
     }
-    world.feedText = `SCORCH SEARED ×${coneHits.length} FOES (VULNERABLE · ${circleTag})`;
+    world.feedText = `SEAR HIT ×${coneHits.length} FOES (VULNERABLE · ${circleTag})`;
     world.feedTimer = 2.1;
   } else if (spellId === 'stickyFlame') {
-    // Close-range liquid napalm splash: heavy immediate sear + 10s lingering burn DoT + -4 AC!
+    // Close-range liquid tar fire splash: heavy immediate sear + 10s lingering burn DoT + -4 AC!
     const target = findCrosshairEnemy(world, 8.5);
     if (!target) {
       p.spellSlots[circle] = remaining;
       syncDerivedSpellCharges(p);
-      world.feedText = 'STICKY FLAME: TARGET MUST BE WITHIN 8.5m';
+      world.feedText = 'TAR: TARGET MUST BE WITHIN 8.5m';
       world.feedTimer = 1.6;
       return false;
     }
@@ -6803,7 +6809,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
       color: 0xea580c,
       splash: true,
     });
-    world.feedText = `STICKY FLAME COATED ${target.name.toUpperCase()} (10s BURN, -4 AC · ${circleTag})`;
+    world.feedText = `TAR COATED ${target.name.toUpperCase()} (10s BURN, -4 AC · ${circleTag})`;
     world.feedTimer = 2.2;
   } else if (spellId === 'innerFlame') {
     // Pure tactical death-bomb hex: primes target + adjacent foes (3.5m) to detonate on death!
@@ -6811,7 +6817,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
     if (!target) {
       p.spellSlots[circle] = remaining;
       syncDerivedSpellCharges(p);
-      world.feedText = 'INNER FLAME: NO TARGET IN SIGHT';
+      world.feedText = 'FUSE: NO TARGET IN SIGHT';
       world.feedTimer = 1.6;
       return false;
     }
@@ -6832,7 +6838,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
         primed++;
       }
     }
-    world.feedText = `INNER FLAME PRIMED ×${primed} LIVING BOMBS! (${circleTag})`;
+    world.feedText = `FUSE PRIMED ×${primed} LIVING BOMBS! (${circleTag})`;
     world.feedTimer = 2.4;
   } else if (spellId === 'freeze') {
     const target = findCrosshairEnemy(world, 7.8);
@@ -6848,12 +6854,12 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
         color: 0x70e2ff,
         splash: false,
       });
-      world.feedText = `FREEZE CHILLED ${target.name.toUpperCase()}! (${circleTag})`;
+      world.feedText = `CHILL FROZE ${target.name.toUpperCase()}! (${circleTag})`;
       world.feedTimer = 1.8;
     } else {
       p.spellSlots[circle] = remaining;
       syncDerivedSpellCharges(p);
-      world.feedText = 'FREEZE: ENEMY MUST BE WITHIN 7.8m';
+      world.feedText = 'CHILL: ENEMY MUST BE WITHIN 7.8m';
       world.feedTimer = 1.6;
       return false;
     }
@@ -6863,7 +6869,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
     if (!target) {
       p.spellSlots[circle] = remaining;
       syncDerivedSpellCharges(p);
-      world.feedText = 'ABSOLUTE ZERO: NO TARGET IN SIGHT';
+      world.feedText = 'ZERO: NO TARGET IN SIGHT';
       world.feedTimer = 1.6;
       return false;
     }
@@ -6888,8 +6894,8 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
     });
     world.cameraTrauma = clamp(world.cameraTrauma + 0.45, 0, 1);
     world.feedText = canExecute
-      ? `ABSOLUTE ZERO SHATTERED ${target.name.toUpperCase()}! (${circleTag})`
-      : `ABSOLUTE ZERO FROZE ${target.name.toUpperCase()} (${dmg} · ${circleTag})`;
+      ? `ZERO SHATTERED ${target.name.toUpperCase()}! (${circleTag})`
+      : `ZERO FROZE ${target.name.toUpperCase()} (${dmg} · ${circleTag})`;
     world.feedTimer = 2.5;
   } else if (spellId === 'pain') {
     const target = findCrosshairEnemy(world, 22);
@@ -6921,12 +6927,12 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
       const dealt = Math.max(0, before - target.hp);
       const heal = Math.round(dealt * 0.45);
       p.hp = Math.min(p.maxHp, p.hp + heal);
-      world.feedText = `VAMPIRIC DRAINING: +${heal} HP! (${circleTag})`;
+      world.feedText = `LEECH: +${heal} HP! (${circleTag})`;
       world.feedTimer = 2.0;
     } else {
       p.spellSlots[circle] = remaining;
       syncDerivedSpellCharges(p);
-      world.feedText = 'VAMPIRIC DRAINING: TARGET WITHIN 9.5m REQUIRED';
+      world.feedText = 'LEECH: TARGET WITHIN 9.5m REQUIRED';
       world.feedTimer = 1.6;
       return false;
     }
@@ -6936,7 +6942,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
     if (!target) {
       p.spellSlots[circle] = remaining;
       syncDerivedSpellCharges(p);
-      world.feedText = 'VILE CLUTCH: NO TARGET IN SIGHT';
+      world.feedText = 'GRASP: NO TARGET IN SIGHT';
       world.feedTimer = 1.6;
       return false;
     }
@@ -6960,7 +6966,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
         snared++;
       }
     }
-    world.feedText = `VILE CLUTCH SNARED ×${snared} FOES (SLOW + VULN · ${circleTag})`;
+    world.feedText = `GRASP SNARED ×${snared} FOES (SLOW + VULN · ${circleTag})`;
     world.feedTimer = 2.3;
   } else if (spellId === 'agony') {
     const target = findCrosshairEnemy(world, 22);
@@ -6979,12 +6985,12 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
         color: 0xd92662,
         splash: true,
       });
-      world.feedText = `AGONY RENDS ${target.name.toUpperCase()}! (${circleTag})`;
+      world.feedText = `BANE RENDS ${target.name.toUpperCase()}! (${circleTag})`;
       world.feedTimer = 2.2;
     } else {
       p.spellSlots[circle] = remaining;
       syncDerivedSpellCharges(p);
-      world.feedText = 'AGONY: NO TARGET IN SIGHT';
+      world.feedText = 'BANE: NO TARGET IN SIGHT';
       world.feedTimer = 1.6;
       return false;
     }
@@ -7008,7 +7014,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
       }
     }
     world.cameraTrauma = clamp(world.cameraTrauma + 0.32, 0, 1);
-    world.feedText = blinked > 0 ? `DISPERSAL SCATTERED ×${blinked} FOES! (${circleTag})` : `DISPERSAL PULSE (${circleTag})`;
+    world.feedText = blinked > 0 ? `SCATTER FLUNG ×${blinked} FOES! (${circleTag})` : `SCATTER (${circleTag})`;
     world.feedTimer = 2.2;
   } else if (spellId === 'fireball') {
     spawnProjectile(
@@ -7034,7 +7040,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
       fwdX, fwdY, fwdZ, 23, Math.round(scaledDmg * scBonusMult), 4.5, 'poison', 7.0, events,
       { confuseOnHit: true },
     );
-    world.feedText = `MEPHITIC CLOUD LOBBED! (${circleTag})`;
+    world.feedText = `FUMES LOBBED! (${circleTag})`;
     world.feedTimer = 1.8;
   } else if (spellId === 'toxicRadiance') {
     // 14m room-wide unavoidable poison wave!
@@ -7048,7 +7054,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
         poisoned++;
       }
     }
-    world.feedText = `TOXIC RADIANCE BLIGHTED ×${poisoned} FOES (11s POISON · ${circleTag})`;
+    world.feedText = `BLIGHT HIT ×${poisoned} FOES (11s POISON · ${circleTag})`;
     world.feedTimer = 2.4;
   } else if (spellId === 'forceLance') {
     // Heavy knockback + 1.3s stagger kinetic lance!
@@ -7070,7 +7076,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
       fwdX, fwdY, fwdZ, 14, Math.round(scaledDmg * scBonusMult), 3.8, undefined, undefined, events,
       { homing: true, ignoreAcRatio: 0.75, stunDuration: 0.8 },
     );
-    world.feedText = `ORB OF DESTRUCTION RELEASED! (${circleTag})`;
+    world.feedText = `SEEKER RELEASED! (${circleTag})`;
     world.feedTimer = 2.0;
   } else if (spellId === 'crystalSpear') {
     // Apex single-target crystal lance piercing 85% AC!
@@ -7079,7 +7085,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
       fwdX, fwdY, fwdZ, 35, Math.round(scaledDmg * scBonusMult), 0, undefined, undefined, events,
       { ignoreEv: true, ignoreAcRatio: 0.85, stunDuration: 1.5 },
     );
-    world.feedText = `CRYSTAL SPEAR LAUNCHED! (${circleTag})`;
+    world.feedText = `GLASS PIKE LAUNCHED! (${circleTag})`;
     world.feedTimer = 2.0;
   } else if (spellId === 'shatter') {
     // 16m seismic earthquake ignoring 85% AC + DOUBLE damage to Petrified foes!
@@ -7101,8 +7107,8 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
     world.cameraTrauma = clamp(world.cameraTrauma + 0.65, 0, 1);
     world.feedText =
       stoneCrits > 0
-        ? `SHATTER CRUSHED ×${hitCount} FOES (×${stoneCrits} 2× STONE CRIT! · ${circleTag})`
-        : `SHATTER QUAKED ×${hitCount} FOES! (${circleTag})`;
+        ? `QUAKE CRUSHED ×${hitCount} FOES (×${stoneCrits} 2× STONE CRIT! · ${circleTag})`
+        : `QUAKE SHOOK ×${hitCount} FOES! (${circleTag})`;
     world.feedTimer = 2.6;
   } else if (spellId === 'frostNova') {
     for (const e of world.enemies) {
@@ -7143,13 +7149,13 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
         splash: true,
       });
       world.feedText = hasNeighbour
-        ? `AIRSTRIKE HIT ${best.name.toUpperCase()} (${airDmg} · ${circleTag})`
-        : `AIRSTRIKE OPEN-SPACE CRIT! ${best.name.toUpperCase()} (${airDmg} · ${circleTag})`;
+        ? `SQUALL HIT ${best.name.toUpperCase()} (${airDmg} · ${circleTag})`
+        : `SQUALL OPEN-SPACE CRIT! ${best.name.toUpperCase()} (${airDmg} · ${circleTag})`;
       world.feedTimer = 2.0;
     } else {
       p.spellSlots[circle] = remaining;
       syncDerivedSpellCharges(p);
-      world.feedText = 'AIRSTRIKE: NO TARGET IN SIGHT';
+      world.feedText = 'SQUALL: NO TARGET IN SIGHT';
       world.feedTimer = 1.6;
       return false;
     }
@@ -7159,7 +7165,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
       fwdX, fwdY, fwdZ, 38, Math.round(scaledDmg * scBonusMult), 0, undefined, undefined, events,
       { piercing: true, stunDuration: 0.9, ignoreAcRatio: 0.45 },
     );
-    world.feedText = `LIGHTNING BOLT PIERCED FORWARD! (${circleTag})`;
+    world.feedText = `BOLT PIERCED FORWARD! (${circleTag})`;
     world.feedTimer = 1.8;
   } else if (spellId === 'maxwellCoupling') {
     // Colossal single-target pinpoint shock discharge ignoring 90% AC + 1.8s Stun!
@@ -7167,7 +7173,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
     if (!target) {
       p.spellSlots[circle] = remaining;
       syncDerivedSpellCharges(p);
-      world.feedText = 'MAXWELL’S COUPLING: NO TARGET IN SIGHT';
+      world.feedText = 'THUNDER: NO TARGET IN SIGHT';
       world.feedTimer = 1.6;
       return false;
     }
@@ -7183,7 +7189,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
       splash: true,
     });
     world.cameraTrauma = clamp(world.cameraTrauma + 0.5, 0, 1);
-    world.feedText = `MAXWELL’S COUPLING DISCHARGED ON ${target.name.toUpperCase()} (${maxDmg} · ${circleTag})`;
+    world.feedText = `THUNDER STRUCK ON ${target.name.toUpperCase()} (${maxDmg} · ${circleTag})`;
     world.feedTimer = 2.4;
   } else if (spellId === 'chainLightning') {
     const targets: EnemyState[] = [];
@@ -7225,7 +7231,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
         });
       });
       world.cameraTrauma = clamp(world.cameraTrauma + 0.55, 0, 1);
-      world.feedText = `CHAIN LIGHTNING ARCED ×${targets.length}! (${circleTag})`;
+      world.feedText = `CHAIN ARC LEAPT ×${targets.length}! (${circleTag})`;
       world.feedTimer = 2.4;
     } else {
       spawnProjectile(
@@ -7233,7 +7239,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
         fwdX, fwdY, fwdZ, 36, Math.round(scaledDmg * scBonusMult), 3.6, undefined, undefined, events,
         { piercing: true },
       );
-      world.feedText = `LIGHTNING LANCE UNLEASHED! (${circleTag})`;
+      world.feedText = `CHAIN ARC UNLEASHED! (${circleTag})`;
       world.feedTimer = 1.8;
     }
   } else if (spellId === 'fireStorm') {
@@ -7243,7 +7249,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
       { volatileOnHit: true, ignoreAcRatio: 0.4 },
     );
     world.cameraTrauma = clamp(world.cameraTrauma + 0.65, 0, 1);
-    world.feedText = `FIRE STORM UNLEASHED! (${circleTag})`;
+    world.feedText = `INFERNO UNLEASHED! (${circleTag})`;
     world.feedTimer = 2.4;
   } else if (spellId === 'blink') {
     performBlink(world, 11.5);
@@ -7251,25 +7257,25 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
     world.feedTimer = 1.8;
   } else if (spellId === 'haste') {
     applyStatus(p, 'haste', Math.round((15.0 + p.stats.int * 0.45) * scBonusMult));
-    world.feedText = `HASTE SURGES! (${circleTag})`;
+    world.feedText = `SWIFT SURGES! (${circleTag})`;
     world.feedTimer = 2.4;
   } else if (spellId === 'ozocubuArmour') {
     const bodyEnc = getItemDef(p.equipment.bodyId)?.encumbrance ?? 0;
     if (bodyEnc > 6) {
       p.spellSlots[circle] = remaining;
       syncDerivedSpellCharges(p);
-      world.feedText = 'ARMOR TOO HEAVY FOR OZOCUBU ICE!';
+      world.feedText = 'ARMOR TOO HEAVY FOR ICE COAT!';
       world.feedTimer = 2.2;
       return false;
     } else {
       applyStatus(p, 'icyArmour', Math.round((22.0 + p.stats.int * 0.8) * scBonusMult));
       recomputePlayerStats(p);
-      world.feedText = `OZOCUBU ICE (+7 AC · ${circleTag})`;
+      world.feedText = `ICE COAT (+7 AC · ${circleTag})`;
       world.feedTimer = 2.4;
     }
   } else if (spellId === 'repelMissiles') {
     applyStatus(p, 'repelMissiles', Math.round((24.0 + p.stats.int * 0.8) * scBonusMult));
-    world.feedText = `REPEL MISSILES ACTIVE (${circleTag})`;
+    world.feedText = `WIND VEIL ACTIVE (${circleTag})`;
     world.feedTimer = 2.4;
   } else if (spellId === 'deathChannel' || spellId === 'battlesphere') {
     const dur = Math.round((spellId === 'deathChannel' ? 28 : 22) + p.stats.int * 0.45);
@@ -7292,7 +7298,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
       world.feedTimer = 1.6;
       return false;
     }
-    const hexAttack = 48 + p.stats.spellPower * 0.42 + (p.skills?.hexes?.level ?? 0) * 3.5;
+    const hexAttack = 48 + p.stats.spellPower * 0.42 + skillToLegacy27(p.skills?.hexes?.level ?? 0) * 3.5;
     const successChance = computeHexChance(hexAttack, target.mr);
     const roll = ((world.stats.elapsedTime * 521 + target.id * 43) % 100) / 100;
     if (target.isGiga || roll > successChance) {
@@ -7328,7 +7334,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
     if (!target) {
       p.spellSlots[circle] = remaining;
       syncDerivedSpellCharges(p);
-      world.feedText = 'LESSER BECKONING: NO TARGET IN SIGHT';
+      world.feedText = 'PULL: NO TARGET IN SIGHT';
       world.feedTimer = 1.6;
       return false;
     }
@@ -7345,7 +7351,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
       target.y = sampleFloorHeight(world.dungeon, target.x, target.z);
     }
     target.vulnerableTimer = Math.max(target.vulnerableTimer, 5.5);
-    world.feedText = `BECKONED ${target.name.toUpperCase()}! (VULNERABLE · ${circleTag})`;
+    world.feedText = `HOOKED ${target.name.toUpperCase()}! (VULNERABLE · ${circleTag})`;
     world.feedTimer = 2.3;
   } else if (spellId === 'manifoldAssault') {
     // Instantly strike up to 4 foes within 18m with your equipped melee weapon!
@@ -7356,7 +7362,7 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
     if (targets.length === 0) {
       p.spellSlots[circle] = remaining;
       syncDerivedSpellCharges(p);
-      world.feedText = 'MANIFOLD ASSAULT: NO FOES WITHIN 18m';
+      world.feedText = 'WARP CUT: NO FOES WITHIN 18m';
       world.feedTimer = 1.6;
       return false;
     }
@@ -7376,17 +7382,17 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
         0.35,
       );
     }
-    world.feedText = `MANIFOLD ASSAULT STRUCK ×${targets.length} FOES! (${circleTag})`;
+    world.feedText = `WARP CUT HIT ×${targets.length} FOES! (${circleTag})`;
     world.feedTimer = 2.5;
   } else if (spellId === 'callImp') {
     spawnSummonedAlly(world, 'lesserDemon', p.x + fwdX * 2.3, p.z + fwdZ * 2.3, 32, events);
-    world.feedText = `CRIMSON IMP SUMMONED! (${circleTag})`;
+    world.feedText = `SUMMONED CRIMSON IMP! (${circleTag})`;
     world.feedTimer = 2.2;
   } else if (spellId === 'animateDead') {
     for (const offset of [-1.0, 1.0]) {
       spawnSummonedAlly(world, 'skeletalReaver', p.x + fwdX * 2.4 + offset, p.z + fwdZ * 2.4, 36, events);
     }
-    world.feedText = `ANIMATE DEAD RAISED ×2 REAVERS! (${circleTag})`;
+    world.feedText = `RAISE CALLED ×2 REAVERS! (${circleTag})`;
     world.feedTimer = 2.3;
   } else if (spellId === 'summonLightningSpire') {
     const sx = p.x + fwdX * 2.4;
@@ -7402,11 +7408,11 @@ export function castSpell(world: SimWorld, spellId: SpellId, events: SimEvent[])
         zapped++;
       }
     }
-    world.feedText = `LIGHTNING SPIRE MANIFESTED (ZAPPED ×${zapped} · ${circleTag})`;
+    world.feedText = `SPIRE MANIFESTED (ZAPPED ×${zapped} · ${circleTag})`;
     world.feedTimer = 2.4;
   } else if (spellId === 'summonHydra') {
     spawnSummonedAlly(world, 'berserkBear', p.x + fwdX * 2.5, p.z + fwdZ * 2.5, 44, events);
-    world.feedText = `SUMMON HYDRA UNLEASHED! (${circleTag})`;
+    world.feedText = `BEAST UNLEASHED! (${circleTag})`;
     world.feedTimer = 2.5;
   }
 
@@ -7508,7 +7514,7 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
   ) {
     world.feedText = isThrownItem
       ? 'TOWN WARD FORBIDS THROWN ITEMS HERE'
-      : 'TOWN WARD FORBIDS HOSTILE SCROLLS, WANDS & EVOCABLES HERE';
+      : 'TOWN WARD FORBIDS HOSTILE SCROLLS, SIGILS & RELICS HERE';
     world.feedTimer = 2.4;
     return false;
   }
@@ -7597,7 +7603,7 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
     case 'brilliance':
       applyStatus(p, 'brilliance', 18.0);
       recomputePlayerStats(p);
-      world.feedText = 'ARCANE BRILLIANCE (+8 INT)';
+      world.feedText = 'ELIXIR OF CLARITY (+8 INT)';
       break;
     case 'berserk':
       p.hp = Math.min(p.maxHp, p.hp + 40);
@@ -7655,7 +7661,7 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
         color: 0xff5a1f,
         splash: true,
       });
-      world.feedText = `IMMOLATION! ${primed} FOES PRIMED TO CHAIN-DETONATE!`;
+      world.feedText = `DETONATE! ${primed} FOES PRIMED TO CHAIN-EXPLODE!`;
       break;
     }
     case 'fear': {
@@ -7760,7 +7766,7 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
         fwdX, fwdY, fwdZ, 30, Math.round(52 + p.stats.spellPower * 0.24 + p.stats.destroyerRank * 6), 1.8, undefined, undefined, events,
         { corrodeAc: true },
       );
-      world.feedText = 'WAND OF ACID!';
+      world.feedText = 'ACID SIGIL!';
       break;
     }
     case 'wandIceblast': {
@@ -7769,7 +7775,7 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
         fwdX, fwdY, fwdZ, 26, Math.round(64 + p.stats.spellPower * 0.28 + p.stats.destroyerRank * 7), 5.5, undefined, undefined, events,
         { ignoreEv: true },
       );
-      world.feedText = 'WAND OF ICEBLAST!';
+      world.feedText = 'FROST SIGIL!';
       break;
     }
     case 'wandMindburst': {
@@ -7778,7 +7784,7 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
         fwdX, fwdY, fwdZ, 32, Math.round(58 + p.stats.spellPower * 0.25 + p.stats.destroyerRank * 6), 3.2, undefined, undefined, events,
         { stunDuration: 2.4 },
       );
-      world.feedText = 'WAND OF MINDBURST!';
+      world.feedText = 'MIND SIGIL!';
       break;
     }
     case 'throwRock': {
@@ -7830,7 +7836,7 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
         }
       }
       syncDerivedSpellCharges(p);
-      world.feedText = 'POTION OF MAGIC: RESTORED +2 SPELL SLOTS TO ALL CIRCLES!';
+      world.feedText = 'POTION OF MAGIC: RESTORED +2 CHARGES TO ALL SPELL TIERS!';
       break;
     }
     case 'invisibility': {
@@ -7843,14 +7849,14 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
       applyStatus(p, 'lignification', 14.0);
       p.hp = Math.min(p.maxHp + 45, p.hp + 45);
       recomputePlayerStats(p);
-      world.feedText = 'TREE FORM (+20 AC · +45 HP · ROOTED IN PLACE)!';
+      world.feedText = 'IRONBARK (+22 AC · +45 HP · ROOTED IN PLACE)!';
       break;
     }
     case 'cancellation': {
       p.statuses = [];
       const purged = removeBadMutation(p);
       recomputePlayerStats(p);
-      world.feedText = purged ? 'CANCELLATION: ALL STATUSES & BAD MUTATION PURGED!' : 'CANCELLATION: ALL STATUS EFFECTS CLEARED!';
+      world.feedText = purged ? 'CLEANSE: ALL STATUSES & AFFLICTIONS PURGED!' : 'CLEANSE: ALL STATUS EFFECTS CLEARED!';
       break;
     }
     case 'attraction': {
@@ -7865,13 +7871,13 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
           pulled++;
         }
       }
-      world.feedText = `ATTRACTION: PULLED ${pulled} FOES INTO MELEE RANGE!`;
+      world.feedText = `TAUNT: PULLED ${pulled} FOES INTO MELEE RANGE!`;
       break;
     }
     case 'enlightenment': {
       applyStatus(p, 'enlightenment', 20.0);
       recomputePlayerStats(p);
-      world.feedText = 'ENLIGHTENMENT (+6 INT · +6 EV · +45 MR · LEAP)!';
+      world.feedText = 'FEATHERLIGHT (+6 INT · +6 EV · +45 MR · HIGH LEAP)!';
       break;
     }
     case 'ambrosia': {
@@ -7883,13 +7889,13 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
       }
       syncDerivedSpellCharges(p);
       recomputePlayerStats(p);
-      world.feedText = 'AMBROSIA: +25 HP, RAPID REGEN & +2 CHARGES PER SPELL CIRCLE (DIZZY HAZE)!';
+      world.feedText = 'NECTAR: +25 HP, RAPID REGEN & +2 CHARGES PER SPELL TIER (DIZZY HAZE)!';
       break;
     }
     case 'mutation': {
       p.hp = Math.min(p.maxHp, p.hp + 60);
       recomputePlayerStats(p);
-      world.feedText = 'PURIFYING DRAUGHT (+60 HP)';
+      world.feedText = 'ELIXIR OF GROWTH (+60 HP)';
       break;
     }
     case 'experience': {
@@ -7911,7 +7917,7 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
           e.lastKnownPlayerZ = p.z;
         }
       }
-      world.feedText = 'SCROLL OF NOISE — ECHOES ROAR ACROSS THE FLOOR!';
+      world.feedText = 'SCROLL OF THUNDERCLAP — ECHOES ROAR ACROSS THE FLOOR!';
       break;
     }
     case 'fog': {
@@ -7952,14 +7958,22 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
       const pool = tierPool.filter((id) => ITEMS[id]);
       const chosen = pool[Math.floor(world.stats.elapsedTime * 23 + p.stats.xl * 11) % pool.length] ?? 'flamingScimitar';
       addItemToInventory(p, chosen, 1);
-      world.feedText = `★ ACQUIREMENT BESTOWED: ${ITEMS[chosen].name.toUpperCase()}!`;
+      world.feedText = `★ FORTUNE BESTOWED: ${ITEMS[chosen].name.toUpperCase()}!`;
       break;
     }
     case 'butterflies': {
-      for (let i = 0; i < 3; i++) {
-        spawnSummonedAlly(world, 'ashHound', p.x + (i - 1) * 1.4, p.z + 1.5, 16, events);
+      for (let i = 0; i < 4; i++) {
+        const ang = p.yaw + (i - 1.5) * 0.55;
+        spawnSummonedAlly(
+          world,
+          'butterfly',
+          p.x - Math.sin(ang) * 2.1,
+          p.z - Math.cos(ang) * 2.1,
+          18,
+          events,
+        );
       }
-      world.feedText = 'SCROLL OF BUTTERFLIES: 3 DECOY GUARDIANS BLOCK PURSUERS!';
+      world.feedText = 'SCROLL OF BUTTERFLIES: 4 FLUTTERING BUTTERFLIES BLOCK PURSUERS!';
       break;
     }
     case 'poisonScroll': {
@@ -7985,21 +7999,21 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
       break;
     }
     case 'wandFlame': {
-      const evo = p.skills?.evocations?.level ?? 0;
+      const evo = skillToLegacy27(p.skills?.evocations?.level ?? 0);
       spawnProjectile(world, true, 'fireball', originX, originY, originZ, fwdX, fwdY, fwdZ, 30, Math.round(36 + evo * 4), 1.8, undefined, undefined, events);
-      world.feedText = 'WAND OF FLAME!';
+      world.feedText = 'EMBER SIGIL!';
       break;
     }
     case 'wandLight': {
-      const evo = p.skills?.evocations?.level ?? 0;
+      const evo = skillToLegacy27(p.skills?.evocations?.level ?? 0);
       spawnProjectile(world, true, 'magicDart', originX, originY, originZ, fwdX, fwdY, fwdZ, 36, Math.round(44 + evo * 4.5), 1.5, undefined, undefined, events, { ignoreAcRatio: 0.65 });
-      world.feedText = 'WAND OF LIGHT!';
+      world.feedText = 'SUN SIGIL!';
       break;
     }
     case 'wandQuicksilver': {
-      const evo = p.skills?.evocations?.level ?? 0;
+      const evo = skillToLegacy27(p.skills?.evocations?.level ?? 0);
       spawnProjectile(world, true, 'magicDart', originX, originY, originZ, fwdX, fwdY, fwdZ, 38, Math.round(52 + evo * 5), 0, undefined, undefined, events, { ignoreAcRatio: 0.75 });
-      world.feedText = 'WAND OF QUICKSILVER — DISPELLED & BLASTED!';
+      world.feedText = 'NULL SIGIL — DISPELLED & BLASTED!';
       break;
     }
     case 'wandPolymorph':
@@ -8030,7 +8044,7 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
       break;
     }
     case 'throwBoomerang': {
-      const dmg = Math.round(28 + p.stats.dex * 1.45 + (p.skills?.ranged?.level ?? 0) * 2.2);
+      const dmg = Math.round(28 + p.stats.dex * 1.45 + skillToLegacy27(p.skills?.ranged?.level ?? 0) * 2.2);
       spawnProjectile(world, true, 'thrownRock', originX, originY, originZ, fwdX, fwdY + 0.02, fwdZ, 34, dmg, 0, undefined, undefined, events, { piercing: true });
       addItemToInventory(p, itemId, 1); // Boomerang returns!
       world.feedText = `THREW BOOMERANG (${dmg} · RETURNED!)`;
@@ -8065,7 +8079,7 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
     case 'evokeTremorstones':
     case 'evokeCondenserVane':
     case 'evokeGravitas': {
-      const evo = p.skills?.evocations?.level ?? 0;
+      const evo = skillToLegacy27(p.skills?.evocations?.level ?? 0);
       const dmg = Math.round(44 + evo * 5.2 + p.stats.int * 1.2);
       const elem: WeaponElement =
         def.effectId === 'evokeLightningRod'
@@ -8112,7 +8126,7 @@ export function useConsumableItem(world: SimWorld, itemId: string, events: SimEv
       replenishSpellSlots(p);
       applyStatus(p, 'brilliance', 12.0);
       recomputePlayerStats(p);
-      world.feedText = 'EVOKED CRYSTAL BALL OF ENERGY — SPELL CIRCLES RESTORED!';
+      world.feedText = 'EVOKED CRYSTAL BALL OF ENERGY — SPELL TIERS RESTORED!';
       break;
     }
   }
@@ -8232,14 +8246,14 @@ function maybeTriggerLongBladeRiposte(
   if (weapon.weaponClass !== 'sword' || weapon.ranged) return false;
   const dist = Math.hypot(attacker.x - player.x, attacker.z - player.z);
   if (dist > (weapon.reach ?? 3.4) + attacker.radius + 0.55) return false;
-  const longLvl = player.skills?.longBlades?.level ?? 0;
+  const longLvl = skillToLegacy27(player.skills?.longBlades?.level ?? 0);
   const riposteChance = clamp(0.32 + longLvl * 0.025, 0.32, 0.68);
   const roll = ((world.stats.elapsedTime * 641 + attacker.id * 37) % 100) / 100;
   if (roll >= riposteChance) return false;
 
   const baseDmg = ((weapon.damage ?? 26) * 1.36 + player.stats.weaponEnchant * 5) * 0.78;
   const statMult = 1 + ((player.stats.str * 0.55 + player.stats.dex * 0.45) - 10) * 0.056;
-  const skillMult = (1 + (player.skills?.fighting?.level ?? 0) * 0.03) * (1 + longLvl * 0.048);
+  const skillMult = (1 + skillToLegacy27(player.skills?.fighting?.level ?? 0) * 0.03) * (1 + longLvl * 0.048);
   const riposteDmg = Math.max(10, Math.round(baseDmg * statMult * skillMult));
   const kdx = (attacker.x - player.x) / Math.max(0.1, dist);
   const kdz = (attacker.z - player.z) / Math.max(0.1, dist);
@@ -11168,7 +11182,7 @@ export function interactCultSanctum(
     let giftLabel = 'SCROLL OF TORMENT';
     if (unlearned && !CLASSES[p.classId]?.forbidsSpells) {
       addSpellToLibraryOnly(world, unlearned);
-      giftLabel = `${SPELLS[unlearned].name.toUpperCase()} ADDED TO SPELLBOOK (C-${CIRCLE_ROMAN[SPELLS[unlearned].circle]})`;
+      giftLabel = `${SPELLS[unlearned].name.toUpperCase()} ADDED TO SPELLBOOK (TIER ${SPELLS[unlearned].circle})`;
     } else {
       addItemToInventory(p, 'scrollTorment', 1);
     }

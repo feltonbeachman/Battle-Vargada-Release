@@ -4157,11 +4157,11 @@ export function generateWildernessAmbush(
         : ['hobgoblin', 'killerBee', 'centaur', 'orcWizard', 'spriggan'];
 
   const enemySpawns: EnemySpawn[] = [];
-  const count =
+  const laneCount =
     lethality === 'lethal'
-      ? 14 + Math.min(6, depth * 2)
+      ? 12 + Math.min(5, depth * 2)
       : lethality === 'brutal'
-        ? 11 + Math.min(5, depth)
+        ? 10 + Math.min(4, depth)
         : 8 + Math.min(4, depth);
   const depthScale = 1 + (depth - 1) * 0.25 + (lethality === 'lethal' ? 0.22 : lethality === 'brutal' ? 0.1 : 0.02);
 
@@ -4185,18 +4185,19 @@ export function generateWildernessAmbush(
     });
   }
 
-  // Distribute raiders across 3 open-road ambush waves
+  // Populate three full-strength lanes: MIDDLE (road), LEFT flank, and RIGHT flank.
+  // Each side flank carries as many ambushers as the center, spanning from the road shoulder
+  // all the way out to the far map edges so sprinting off-road runs straight into full packs!
   const roadSpan = Math.max(16, spawnZ - exitZ - 16);
-  for (let i = 0; i < count; i++) {
-    const arch = ambushPool[Math.floor(rng() * ambushPool.length)];
+  const mapHalf = (gridSize * tileSize) * 0.5 - tileSize * 2.2;
+  const pushAmbushEnemy = (exRaw: number, ezRaw: number, arch: EnemyArchetype) => {
     const spec = ENEMY_SPECS[arch];
-    const wave = i % 3;
-    const waveT = (wave + 0.15 + rng() * 0.7) / 3;
-    const side = i % 2 === 0 ? -1 : 1;
-    const ez = exitZ + 6 + waveT * roadSpan;
-    const gzEst = Math.max(2, Math.min(gridSize - 3, worldToGrid(ez, gridSize, tileSize)));
-    const roadXAtZ = gridToWorldCenter(roadCenterAt(gzEst), gridSize, tileSize);
-    const ex = roadXAtZ + side * (4.5 + rng() * 20);
+    const ex = Math.max(-mapHalf, Math.min(mapHalf, exRaw));
+    let ez = Math.max(exitZ + 4, Math.min(spawnZ - 8, ezRaw));
+    // Keep a small safe breathing bubble right on the player's starting tile
+    if (Math.hypot(ex - spawnX, ez - spawnZ) < 13) {
+      ez = Math.max(exitZ + 6, spawnZ - 14);
+    }
     const ey = sampleFloorHeight({ gridSize, tileSize, tiles }, ex, ez);
     enemySpawns.push({
       id: nextId++,
@@ -4210,6 +4211,39 @@ export function generateWildernessAmbush(
       maxHp: Math.round(spec.maxHp * depthScale),
       forceCredit: spec.forceCredit,
     });
+  };
+
+  // 1. Middle road corridor (|x - roadX| <= 16m)
+  for (let i = 0; i < laneCount; i++) {
+    const arch = ambushPool[Math.floor(rng() * ambushPool.length)];
+    const wave = i % 3;
+    const waveT = (wave + 0.1 + rng() * 0.78) / 3;
+    const ez = exitZ + 6 + waveT * roadSpan;
+    const gzEst = Math.max(2, Math.min(gridSize - 3, worldToGrid(ez, gridSize, tileSize)));
+    const roadXAtZ = gridToWorldCenter(roadCenterAt(gzEst), gridSize, tileSize);
+    const lateral = (rng() * 2 - 1) * 15;
+    pushAmbushEnemy(roadXAtZ + lateral, ez, arch);
+  }
+
+  // 2. Left & Right side flanks — EACH side gets the exact same enemy count as the middle,
+  // evenly distributed from near-woods (19m) all the way to the far outer edge (~mapHalf)!
+  for (const side of [-1, 1] as const) {
+    for (let i = 0; i < laneCount; i++) {
+      const arch = ambushPool[Math.floor(rng() * ambushPool.length)];
+      // Stratified along Z (from near spawn to near exit) so no stretch is empty
+      const zBand = (i + 0.15 + rng() * 0.7) / laneCount;
+      const ez = exitZ + 5 + zBand * (spawnZ - exitZ - 13);
+      const gzEst = Math.max(2, Math.min(gridSize - 3, worldToGrid(ez, gridSize, tileSize)));
+      const roadXAtZ = gridToWorldCenter(roadCenterAt(gzEst), gridSize, tileSize);
+      const maxEdgeDist = Math.max(26, side < 0 ? roadXAtZ + mapHalf : mapHalf - roadXAtZ);
+      // Alternate inner-flank (19..44m) and outer-edge (44..maxEdgeDist) so hugging the border hits dense ambushers
+      const innerSpan = Math.min(44, maxEdgeDist);
+      const isOuter = i % 2 === 1;
+      const lateral = isOuter
+        ? innerSpan + rng() * Math.max(4, maxEdgeDist - innerSpan)
+        : 19 + rng() * Math.max(6, innerSpan - 19);
+      pushAmbushEnemy(roadXAtZ + side * lateral, ez, arch);
+    }
   }
 
   const lootSpawns: LootSpawn[] = [

@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CONTINENT_NAME,
   WORLD_SECTOR_SIZE,
-  computeTravelDays,
   computeTravelOptions,
   getProvinceName,
   getSettlementsInBounds,
@@ -661,7 +660,7 @@ export const WorldMapPanel: React.FC<WorldMapPanelProps> = ({
             {CONTINENT_NAME}
           </span>
           <span data-testid="continent-map-province" className="kf-tall text-[25px] leading-none text-[#94a3b8]">
-            {centerProvince} · DAY {hud.worldDay} · {hud.gold}G
+            {centerProvince} · {hud.gold}G
           </span>
         </div>
         {hud.locationMode === 'dungeon' && !hud.isAmbush && !hud.ascentActive && !hud.inAbyss && (
@@ -788,7 +787,7 @@ export const WorldMapPanel: React.FC<WorldMapPanelProps> = ({
                       </div>
                       <div className="flex items-center justify-between gap-2 kf-tall text-[23px] leading-none mt-1.5">
                         <span className={opt.cost === 0 ? 'text-[#86efac]' : 'text-[#dce4ee]'}>
-                          {opt.cost === 0 ? 'FREE' : `${opt.cost}G`} · {opt.days}D
+                          {opt.cost === 0 ? 'FREE' : `${opt.cost}G`}
                         </span>
                       </div>
                     </button>
@@ -812,7 +811,6 @@ export const WorldMapPanel: React.FC<WorldMapPanelProps> = ({
               hud.activeQuests.map((q) => {
                 const ready = q.status === 'readyToTurnIn';
                 const isCourier = Boolean(q.isNonCombat);
-                const travelDays = computeTravelDays(playerWx, playerWz, q.wx, q.wz);
                 return (
                   <div
                     key={q.id}
@@ -864,7 +862,7 @@ export const WorldMapPanel: React.FC<WorldMapPanelProps> = ({
                           }}
                           className="kf-btn kf-tall flex-1 py-1.5 text-[24px] leading-none uppercase cursor-pointer"
                         >
-                          SELECT ({travelDays}D)
+                          SELECT
                         </button>
                       ) : ready ? (
                         <button
@@ -880,7 +878,7 @@ export const WorldMapPanel: React.FC<WorldMapPanelProps> = ({
                           onClick={() => onEnterQuestDungeon(q.id)}
                           className="kf-btn kf-btn-active kf-tall flex-1 py-1.5 text-[24px] leading-none uppercase cursor-pointer"
                         >
-                          ENTER ({travelDays}D)
+                          ENTER
                         </button>
                       )}
                       <button

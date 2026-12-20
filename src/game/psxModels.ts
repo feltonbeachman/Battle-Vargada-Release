@@ -1694,6 +1694,8 @@ export function resolveSummonArchetype(
       return 'vaultTitan';
     case 'ashHound':
       return 'gnoll';
+    case 'butterfly':
+      return 'glassMoth';
     case 'lesserDemon':
       return 'crimsonImp';
     case 'berserkBear':

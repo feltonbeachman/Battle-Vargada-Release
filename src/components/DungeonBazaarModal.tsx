@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
   ARMOUR_EGO_META,
+  RARITY_META,
   TALISMAN_FORM_META,
   WEAPON_BRAND_META,
   getItemDef,
+  getItemRarity,
 } from '../game/content';
 import { getTomeSpellIds } from '../game/simulation';
 import type { DungeonBazaarVault, HudSnapshot, ItemDef } from '../game/types';
@@ -110,10 +112,13 @@ export const DungeonBazaarModal: React.FC<DungeonBazaarModalProps> = ({
             <span>GOLD</span>
             <span>{hud.gold}G</span>
           </div>
-          {previewDef && (
-            <div className="kf-window kf-tall flex items-baseline justify-between px-4 py-1 text-[27px] tracking-[0.1em] text-[#dce3ec] kf-text-shadow">
+          {previewDef && activeBuy && activeBuy.owned > 0 && (
+            <div
+              data-testid="bazaar-owned-box"
+              className="kf-window kf-tall flex items-baseline justify-between px-4 py-1 text-[27px] tracking-[0.1em] text-[#dce3ec] kf-text-shadow"
+            >
               <span>OWNED</span>
-              <span>x {activeBuy ? activeBuy.owned : 0}</span>
+              <span>x {activeBuy.owned}</span>
             </div>
           )}
         </div>
@@ -166,7 +171,16 @@ export const DungeonBazaarModal: React.FC<DungeonBazaarModalProps> = ({
                   } ${canAfford ? '' : 'opacity-55'}`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0 pr-4">
-                    <span className="truncate">{row.def.name}</span>
+                    <span
+                      className="truncate"
+                      style={
+                        row.def.category === 'weapon'
+                          ? { color: RARITY_META[getItemRarity(row.def)].color }
+                          : undefined
+                      }
+                    >
+                      {row.def.name}
+                    </span>
                     {worn && (
                       <span className="kf-pixel shrink-0 px-1.5 py-0.5 text-[13px] leading-none uppercase bg-[#1b2e21] text-[#86efac] border border-[#4ade80]/60">
                         EQUIPPED

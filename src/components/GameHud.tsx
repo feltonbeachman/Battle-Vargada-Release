@@ -1,5 +1,10 @@
 import React from 'react';
 import { resolveActiveBoundAction } from '../game/hudHelpers';
+import {
+  DEFAULT_KEYBINDINGS,
+  formatKeyCodeLabel,
+  type KeyBindings,
+} from '../game/keybindings';
 import type { AutomapSnapshot } from '../game/scene';
 import type { HudSnapshot } from '../game/types';
 import { CornerMinimap } from './CornerMinimap';
@@ -7,6 +12,7 @@ import { CornerMinimap } from './CornerMinimap';
 interface GameHudProps {
   hud: HudSnapshot;
   automap: AutomapSnapshot | null;
+  keyBindings?: KeyBindings;
   onToggleInventory: () => void;
   onToggleMap: () => void;
 }
@@ -14,9 +20,13 @@ interface GameHudProps {
 export const GameHud: React.FC<GameHudProps> = ({
   hud,
   automap,
+  keyBindings = DEFAULT_KEYBINDINGS,
   onToggleInventory,
   onToggleMap,
 }) => {
+  const menuKeyLabel = formatKeyCodeLabel(keyBindings.menu);
+  const interactKeyLabel = formatKeyCodeLabel(keyBindings.interact);
+  const mapKeyLabel = formatKeyCodeLabel(keyBindings.map);
   const hpPct = Math.max(0, Math.min(100, (hud.playerHp / Math.max(1, hud.playerMaxHp)) * 100));
   const boundAction = resolveActiveBoundAction(hud);
   const castsPct = boundAction.pct;
@@ -118,8 +128,8 @@ export const GameHud: React.FC<GameHudProps> = ({
         <button
           type="button"
           onClick={onToggleInventory}
-          title="Menu [C]"
-          className="pointer-events-auto kf-window w-[274px] px-3.5 py-2.5 text-left cursor-pointer hover:brightness-105"
+          title={`Menu [${menuKeyLabel}]`}
+          className="pointer-events-auto kf-window w-[298px] px-3.5 py-2.5 text-left cursor-pointer hover:brightness-105"
         >
           {/* HP Row */}
           <div className="kf-tall flex items-baseline justify-between text-[34px] leading-[0.92] text-[#eef2f6] kf-text-shadow">
@@ -227,7 +237,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               LEVEL UP · LV {hud.stats.xl}
             </div>
             <div className="kf-pixel mt-1 text-[16px] leading-tight text-[#cbd5e1] kf-text-shadow">
-              +{hud.pendingStatPoints} STAT {hud.pendingStatPoints === 1 ? 'PT' : 'PTS'} · [C]
+              +{hud.pendingStatPoints} STAT {hud.pendingStatPoints === 1 ? 'PT' : 'PTS'} · [{menuKeyLabel}]
             </div>
           </button>
         )}
@@ -242,6 +252,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             gigaCountdownSec={hud.gigaCountdownSec}
             gigaActive={hud.gigaActive}
             isAmbush={hud.isAmbush}
+            mapKeyLabel={mapKeyLabel}
             onOpenFullMap={onToggleMap}
           />
         </div>
@@ -301,7 +312,7 @@ export const GameHud: React.FC<GameHudProps> = ({
       {!modalActive && interactText && (
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 text-center">
           <span className="kf-dialogue-text text-[26px] tracking-[0.06em]">
-            [F] {interactText}
+            [{interactKeyLabel}] {interactText}
             {hud.nearbyInteractables.length > 1 ? '  [TAB]' : ''}
           </span>
         </div>

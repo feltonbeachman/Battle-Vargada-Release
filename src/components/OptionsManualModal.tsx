@@ -1,8 +1,21 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import {
+  CONTROL_ACTION_LIST,
+  DEFAULT_KEYBINDINGS,
+  formatKeyCodeLabel,
+  isDefaultKeyBindings,
+  isRebindableKeyCode,
+  type ControlActionId,
+  type KeyBindings,
+} from '../game/keybindings';
 import type { HudSnapshot } from '../game/types';
 
 export interface SystemPanelProps {
   hud: HudSnapshot;
+  keyBindings?: KeyBindings;
+  onRebindControl?: (action: ControlActionId, newCode: string) => void;
+  onResetKeyBindings?: () => void;
+  onRebindingChange?: (active: boolean) => void;
   onToggleMute: () => void;
   onSetMasterVolume: (value: number) => void;
   onSetMusicVolume: (value: number) => void;
@@ -14,19 +27,12 @@ interface OptionsManualModalProps extends SystemPanelProps {
   onClose: () => void;
 }
 
-const CONTROLS: { key: string; action: string }[] = [
-  { key: 'WASD', action: 'Move' },
-  { key: 'SPACE', action: 'Jump' },
-  { key: 'LEFT CLICK', action: 'Attack / Shoot' },
-  { key: 'E', action: 'Bound Spell / Item' },
-  { key: 'F', action: 'Interact / Confirm' },
-  { key: 'C', action: 'Menu' },
-  { key: 'V', action: 'Map' },
-  { key: 'G', action: 'Cancel / Pause' },
-];
-
 export const SystemPanel: React.FC<SystemPanelProps> = ({
   hud,
+  keyBindings = DEFAULT_KEYBINDINGS,
+  onRebindControl,
+  onResetKeyBindings,
+  onRebindingChange,
   onToggleMute,
   onSetMasterVolume,
   onSetMusicVolume,
@@ -34,10 +40,39 @@ export const SystemPanel: React.FC<SystemPanelProps> = ({
   onSaveAndQuit,
 }) => {
   const [subTab, setSubTab] = useState<'audio' | 'guide'>('audio');
+  const [listeningAction, setListeningAction] = useState<ControlActionId | null>(null);
+
+  useEffect(() => {
+    onRebindingChange?.(listeningAction !== null);
+    return () => {
+      if (listeningAction !== null) {
+        onRebindingChange?.(false);
+      }
+    };
+  }, [listeningAction, onRebindingChange]);
+
+  useEffect(() => {
+    if (!listeningAction) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      if (e.code === 'Escape') {
+        setListeningAction(null);
+        return;
+      }
+      if (!isRebindableKeyCode(e.code)) return;
+      onRebindControl?.(listeningAction, e.code);
+      setListeningAction(null);
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [listeningAction, onRebindControl]);
 
   const masterPct = Math.round(hud.masterVolume * 100);
   const musicPct = Math.round(hud.musicVolume * 100);
   const sfxPct = Math.round(hud.sfxVolume * 100);
+  const isDefault = isDefaultKeyBindings(keyBindings);
 
   return (
     <div className="flex h-full flex-col overflow-hidden" data-testid="system-panel">
@@ -45,7 +80,10 @@ export const SystemPanel: React.FC<SystemPanelProps> = ({
       <div className="mb-3 flex items-center gap-2 border-b border-white/20 pb-2">
         <button
           type="button"
-          onClick={() => setSubTab('audio')}
+          onClick={() => {
+            setListeningAction(null);
+            setSubTab('audio');
+          }}
           className={`kf-btn kf-tall px-5 py-1.5 text-[27px] leading-none uppercase cursor-pointer ${
             subTab === 'audio' ? 'kf-btn-active' : ''
           }`}
@@ -54,7 +92,10 @@ export const SystemPanel: React.FC<SystemPanelProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => setSubTab('guide')}
+          onClick={() => {
+            setListeningAction(null);
+            setSubTab('guide');
+          }}
           className={`kf-btn kf-tall px-5 py-1.5 text-[27px] leading-none uppercase cursor-pointer ${
             subTab === 'guide' ? 'kf-btn-active' : ''
           }`}
@@ -143,21 +184,67 @@ export const SystemPanel: React.FC<SystemPanelProps> = ({
               </div>
             </div>
 
-            {/* Controls Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {CONTROLS.map((c) => (
-                <div
-                  key={c.key}
-                  className="flex items-center justify-between gap-3 px-4 py-2.5 bg-black/30 border border-white/20"
-                >
-                  <span className="px-3 py-0.5 bg-[#242c38] border border-white/30 kf-tall text-[25px] leading-none text-[#f1f5f9]">
-                    {c.key}
+            {/* Rebindable Controls Box */}
+            <div className="p-4 bg-black/35 border border-white/25 flex flex-col gap-3" data-testid="controls-rebind-panel">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/15">
+                <div className="flex items-baseline gap-3">
+                  <span className="kf-tall text-[30px] leading-none text-[#f1f5f9] uppercase">
+                    REBIND CONTROLS
                   </span>
-                  <span className="kf-tall text-[26px] leading-none text-[#dce4ee] text-right uppercase">
-                    {c.action}
-                  </span>
+                  {listeningAction && (
+                    <span className="kf-pixel text-[14px] text-[#7dd3fc] uppercase">
+                      PRESS ANY KEY (ESC TO CANCEL)
+                    </span>
+                  )}
                 </div>
-              ))}
+                {onResetKeyBindings && (
+                  <button
+                    type="button"
+                    data-testid="reset-keybindings-btn"
+                    disabled={isDefault}
+                    onClick={() => {
+                      setListeningAction(null);
+                      onResetKeyBindings();
+                    }}
+                    className="kf-btn kf-tall px-4 py-1 text-[22px] leading-none uppercase cursor-pointer disabled:opacity-40"
+                  >
+                    RESET DEFAULTS
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {CONTROL_ACTION_LIST.map((meta) => {
+                  const isListening = listeningAction === meta.id;
+                  const codeLabel = formatKeyCodeLabel(keyBindings[meta.id]);
+                  return (
+                    <div
+                      key={meta.id}
+                      className={`flex items-center justify-between gap-3 px-3.5 py-2 border transition-colors ${
+                        isListening
+                          ? 'bg-[#1c2b3d]/80 border-[#7dd3fc]'
+                          : 'bg-black/30 border-white/20'
+                      }`}
+                    >
+                      <span className="kf-tall text-[24px] leading-none text-[#dce4ee] uppercase truncate">
+                        {meta.label}
+                      </span>
+                      <button
+                        type="button"
+                        data-testid={`rebind-btn-${meta.id}`}
+                        onClick={() =>
+                          setListeningAction((prev) => (prev === meta.id ? null : meta.id))
+                        }
+                        className={`kf-btn kf-tall min-w-[108px] px-3 py-1 text-[23px] leading-none uppercase cursor-pointer text-center ${
+                          isListening ? 'kf-btn-active border-[#7dd3fc] text-[#e0f2fe]' : ''
+                        }`}
+                      >
+                        {isListening ? 'PRESS KEY...' : codeLabel}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             {onSaveAndQuit && (
@@ -212,8 +299,8 @@ export const SystemPanel: React.FC<SystemPanelProps> = ({
                 SKILLS &amp; SPELLS
               </div>
               <div className="space-y-2 kf-pixel text-[17px] text-[#cbd5e1]">
-                <div><strong className="text-[#94a3b8]">- OFF</strong> · 0% XP &nbsp; <strong className="text-[#86efac]">+ TRAIN</strong> · 1× &nbsp; <strong className="text-[#f1f5f9]">* FOCUS</strong> · 2×</div>
-                <div>Spell Circles I–VII use per-circle charges.</div>
+                <div><strong className="text-[#86efac]">+ TRAINING</strong> · Toggle any skill to train (cap 99)</div>
+                <div>Spell Tiers 1–7 use per-tier charges.</div>
                 <div>Train weapon skills to reach minimum swing delay.</div>
               </div>
             </section>
@@ -223,11 +310,11 @@ export const SystemPanel: React.FC<SystemPanelProps> = ({
                 WEAPONS
               </div>
               <div className="space-y-2 kf-pixel text-[17px] text-[#cbd5e1]">
-                <div><strong className="text-[#f1f5f9]">SHORT BLADES</strong> — Fastest · High backstab</div>
-                <div><strong className="text-[#f1f5f9]">LONG BLADES</strong> — Riposte on dodge/block</div>
-                <div><strong className="text-[#f1f5f9]">AXES</strong> — 360° cleave</div>
-                <div><strong className="text-[#f1f5f9]">MACES</strong> — Armor pierce + stun</div>
-                <div><strong className="text-[#f1f5f9]">POLEARMS</strong> — Extended reach</div>
+                <div><strong className="text-[#f1f5f9]">SHORT</strong> — Fastest · High sneak/dazed crit</div>
+                <div><strong className="text-[#f1f5f9]">LONG</strong> — Riposte on dodge/block</div>
+                <div><strong className="text-[#f1f5f9]">AXE</strong> — 360° cleave</div>
+                <div><strong className="text-[#f1f5f9]">BLUNT</strong> — Armor pierce + stun</div>
+                <div><strong className="text-[#f1f5f9]">POLEARM</strong> — Extended reach</div>
               </div>
             </section>
           </div>
@@ -239,6 +326,10 @@ export const SystemPanel: React.FC<SystemPanelProps> = ({
 
 export const OptionsManualModal: React.FC<OptionsManualModalProps> = ({
   hud,
+  keyBindings = DEFAULT_KEYBINDINGS,
+  onRebindControl,
+  onResetKeyBindings,
+  onRebindingChange,
   onToggleMute,
   onSetMasterVolume,
   onSetMusicVolume,
@@ -247,6 +338,8 @@ export const OptionsManualModal: React.FC<OptionsManualModalProps> = ({
   onClose,
 }) => {
   if (!hud.optionsOpen) return null;
+
+  const cancelLabel = formatKeyCodeLabel(keyBindings.cancel);
 
   return (
     <div
@@ -269,12 +362,16 @@ export const OptionsManualModal: React.FC<OptionsManualModalProps> = ({
             onClick={onClose}
             className="kf-btn kf-tall px-5 py-1.5 text-[26px] leading-none uppercase cursor-pointer"
           >
-            CLOSE [G]
+            CLOSE [{cancelLabel}]
           </button>
         </div>
         <div className="flex-1 min-h-0">
           <SystemPanel
             hud={hud}
+            keyBindings={keyBindings}
+            onRebindControl={onRebindControl}
+            onResetKeyBindings={onResetKeyBindings}
+            onRebindingChange={onRebindingChange}
             onToggleMute={onToggleMute}
             onSetMasterVolume={onSetMasterVolume}
             onSetMusicVolume={onSetMusicVolume}

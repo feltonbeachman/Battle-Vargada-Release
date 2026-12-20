@@ -1,5 +1,5 @@
 import React from 'react';
-import { CIRCLE_ROMAN, SKILL_SPECS } from '../game/content';
+import { SKILL_SPECS } from '../game/content';
 import { getSpellIconUrl } from '../game/icons';
 import {
   getSpellFailureRate,
@@ -109,7 +109,7 @@ export const SpellTooltip: React.FC<SpellTooltipProps> = ({ tooltip, hud }) => {
           <div className="flex flex-wrap items-center gap-1.5 mt-1 kf-tall text-[22px] leading-none tracking-wider uppercase">
             <span style={{ color: roleMeta.color }}>{roleMeta.label}</span>
             <span className="text-[#64748b]">·</span>
-            <span className="text-[#9ad0f5]">C-{CIRCLE_ROMAN[spell.circle]}</span>
+            <span className="text-[#9ad0f5]">TIER {spell.circle}</span>
             {equipped && (
               <span className="px-1.5 py-0.5 bg-[#1e3526] text-[#9de6a8] border border-[#4ade80]">
                 BOUND

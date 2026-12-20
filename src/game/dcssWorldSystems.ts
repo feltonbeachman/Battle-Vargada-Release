@@ -1076,7 +1076,7 @@ export const DCSS_EXTRA_MONSTERS: Partial<Record<EnemyArchetype, EnemySpec>> = {
   },
   twoHeadedOgre: {
     archetype: 'twoHeadedOgre',
-    name: 'TWO-HEADED OGRE',
+    name: 'IRONCLUB OGRE',
     behavior: 'brute',
     minDepth: 4,
     scale: 1.44,

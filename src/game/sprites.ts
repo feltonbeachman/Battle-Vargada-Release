@@ -4051,6 +4051,19 @@ export function getSummonedAllyTexture(
       break;
     }
 
+    case 'butterfly': {
+      // Fluttering iridescent spectral butterfly decoy
+      const flap = Math.sin(stride * 0.4) * 6;
+      drawShadedVolume(ctx, cx - 18, 36 + flap, 18, 14, '#f472b6');
+      drawShadedVolume(ctx, cx + 18, 36 + flap, 18, 14, '#f472b6');
+      drawShadedVolume(ctx, cx - 14, 54 - flap * 0.5, 13, 10, '#fde047');
+      drawShadedVolume(ctx, cx + 14, 54 - flap * 0.5, 13, 10, '#fde047');
+      drawShadedVolume(ctx, cx, 46, 4, 18, '#3b2f4a');
+      drawGlowEye(cx - 2, 30, '#fef08a');
+      drawGlowEye(cx + 2, 30, '#fef08a');
+      break;
+    }
+
     case 'spectralKnight':
     default: {
       // Winged Radiant / Astral Spectral Warden with feathered wings & blazing greatsword!

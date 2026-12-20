@@ -258,14 +258,14 @@ export class FirstPerson3DRig {
     const bobY = moving ? Math.abs(Math.sin(this.bobPhase)) * 0.03 : Math.sin(nowSec * 2.1) * 0.011;
 
     // Base resting pose for floating right-hand weapon (zero hands/arms!)
-    // 2H axes are scaled and tucked cleanly lower-right so their wide blades never obstruct the center view.
-    let wx = isRanged ? 0.38 : isTwoHandedAxe ? 0.56 : isAxe ? 0.46 : 0.48;
-    let wy = isRanged ? -0.36 : isTwoHandedAxe ? -0.6 : isAxe ? -0.46 : -0.46;
-    let wz = isRanged ? -0.88 : isTwoHandedAxe ? -1.06 : isAxe ? -0.92 : -0.94;
-    let rx = isRanged ? -0.05 : isTwoHandedAxe ? -0.14 : isAxe ? -0.18 : -0.24;
-    let ry = isRanged ? Math.PI + 0.14 : isTwoHandedAxe ? -0.2 : isAxe ? -0.14 : -0.32;
-    let rz = isRanged ? 0.08 : isTwoHandedAxe ? 0.34 : isAxe ? 0.46 : 0.22;
-    this.weaponAnchor.scale.setScalar(isTwoHandedAxe ? 0.62 : isAxe ? 0.82 : 0.92);
+    // Keep 2H battleaxes & executioner axes full-sized and imposing, angled slightly left so the blade reads cleanly.
+    let wx = isRanged ? 0.38 : isTwoHandedAxe ? 0.5 : isAxe ? 0.46 : 0.48;
+    let wy = isRanged ? -0.36 : isTwoHandedAxe ? -0.52 : isAxe ? -0.46 : -0.46;
+    let wz = isRanged ? -0.88 : isTwoHandedAxe ? -0.94 : isAxe ? -0.92 : -0.94;
+    let rx = isRanged ? -0.05 : isTwoHandedAxe ? -0.15 : isAxe ? -0.18 : -0.24;
+    let ry = isRanged ? Math.PI + 0.14 : isTwoHandedAxe ? -0.18 : isAxe ? -0.14 : -0.32;
+    let rz = isRanged ? 0.08 : isTwoHandedAxe ? 0.4 : isAxe ? 0.46 : 0.22;
+    this.weaponAnchor.scale.setScalar(isTwoHandedAxe ? 0.92 : isAxe ? 0.9 : 0.92);
 
     // Swing animation arc driven cleanly by player.sword state
     const sw = player.sword;

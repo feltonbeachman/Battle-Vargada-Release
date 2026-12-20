@@ -52,7 +52,7 @@ test('heavy armour encumbrance (ER) tanks EV, Stealth, Ranged speed, and Spell F
   const p = world.player;
   p.stats.baseStr = 10;
   p.skills.armour.level = 0;
-  p.skills.stealth.level = 8;
+  p.skills.stealth.level = 30;
   recomputePlayerStats(p);
 
   const baseEv = p.stats.ev;
@@ -84,7 +84,7 @@ test('heavy armour encumbrance (ER) tanks EV, Stealth, Ranged speed, and Spell F
 
   // Raise STR and Armour skill to offset ER
   p.stats.baseStr = 24;
-  p.skills.armour.level = 16;
+  p.skills.armour.level = 59;
   recomputePlayerStats(p);
 
   const offsetProf = getArmourEncumbranceProfile(p, getItemDef);

@@ -1,9 +1,15 @@
 import { SPELLS, computeRankProfile } from './content';
 import type { GraveyardEntry, SimWorld } from './types';
 
-export const AUTOSAVE_STORAGE_KEY = 'battle_vargada_autosave_v1';
-export const GRAVEYARD_STORAGE_KEY = 'battle_vargada_graveyard_v1';
-const LEGACY_STORAGE_KEYS = ['sarxolith_autosave_v1', 'sarxolith_graveyard_v1'] as const;
+export const GAME_VERSION = 'Alpha 0.1.1';
+export const AUTOSAVE_STORAGE_KEY = 'battle_vargada_alpha010_autosave';
+export const GRAVEYARD_STORAGE_KEY = 'battle_vargada_alpha010_graveyard';
+const LEGACY_STORAGE_KEYS = [
+  'sarxolith_autosave_v1',
+  'sarxolith_graveyard_v1',
+  'battle_vargada_autosave_v1',
+  'battle_vargada_graveyard_v1',
+] as const;
 let legacyDevSavesPurged = false;
 export const MAX_GRAVEYARD_ENTRIES = 60;
 
@@ -246,6 +252,11 @@ export function deserializeSimWorld(json: string): SimWorld | null {
         for (const newSkill of ['stealth', 'evocations', 'shapeshifting'] as const) {
           if (!world.player.skills[newSkill]) {
             world.player.skills[newSkill] = { level: 0, xp: 0, mode: 'off' };
+          }
+        }
+        for (const st of Object.values(world.player.skills)) {
+          if (st && (st.mode as string) === 'focus') {
+            st.mode = 'train';
           }
         }
       }

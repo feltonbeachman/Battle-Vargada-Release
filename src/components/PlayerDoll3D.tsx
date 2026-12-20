@@ -95,11 +95,11 @@ export const PlayerDoll3D: React.FC<PlayerDoll3DProps> = ({
     const syncCameraFraming = (cw: number, ch: number) => {
       const aspect = cw / Math.max(1, ch);
       camera.aspect = aspect;
-      // Pull camera back gently only if the container gets very narrow so proportions stay 1:1 without clipping
-      const narrowBoost = aspect < 0.56 ? 0.56 / Math.max(0.36, aspect) : 1.0;
+      // Frame the entire hero from tall helms (y ≈ 1.94) down to feet/boots and stone plinth (y ≈ -0.14)
+      const narrowBoost = aspect < 0.6 ? 0.6 / Math.max(0.36, aspect) : 1.0;
       const clampedZoom = Math.max(0.75, Math.min(1.5, zoom));
-      camera.position.set(0, 1.15, (3.38 / clampedZoom) * narrowBoost);
-      camera.lookAt(0, 1.07, 0);
+      camera.position.set(0, 1.0, (3.88 / clampedZoom) * narrowBoost);
+      camera.lookAt(0, 0.9, 0);
       camera.updateProjectionMatrix();
     };
     syncCameraFraming(w, h);

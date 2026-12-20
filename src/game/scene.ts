@@ -15,6 +15,8 @@ import { createRandomSeed, sampleFloorHeight } from './dungeon';
 import { buildMergedDungeonGroup, type BuiltDungeonGroup } from './dungeonMesh';
 import { buildDungeonStairs3D, type BuiltDungeonStairs3D } from './dungeonStairs3d';
 import { FirstPerson3DRig } from './firstPerson3d';
+import { SingleLoopScheduler, computeSafeFrameDeltaSec } from './frameClock';
+import { loadKeyBindings, type KeyBindings } from './keybindings';
 import {
   clearActiveRun,
   computeRunScore,
@@ -696,10 +698,12 @@ export class MarbleHallEngine {
   private deathRecorded = false;
   private victoryRecorded = false;
   private lastFrameTime = 0;
-  private frameId = 0;
+  private readonly loopScheduler = new SingleLoopScheduler();
   private disposed = false;
 
-  // Exact input state (WASD + Space + Left-Click + Q/E/C/V + G Confirm / H Cancel-Pause)
+  // Exact input state (rebindable controls; defaults WASD + Space + Left-Click + E/F/C/V/X/G/J)
+  private keyBindings: KeyBindings = loadKeyBindings();
+  private rebindingActive = false;
   private keys = new Set<string>();
   private jumpQueued = false;
   private attackQueued = false;
@@ -714,6 +718,18 @@ export class MarbleHallEngine {
   private draggingLook = false;
   private lastPointerX = 0;
   private lastPointerY = 0;
+
+  public setKeyBindings(bindings: KeyBindings): void {
+    this.keyBindings = { ...bindings };
+    this.keys.clear();
+  }
+
+  public setRebindingActive(active: boolean): void {
+    this.rebindingActive = active;
+    if (active) {
+      this.keys.clear();
+    }
+  }
 
   private composer: EffectComposer | null = null;
   private hazePass: ShaderPass | null = null;
@@ -1777,11 +1793,11 @@ export class MarbleHallEngine {
       baseY: ds.y,
     };
 
-    // Radiant 3D Quest Relic (glowing low-poly PS1 3D relic model on target depth)
+    // Radiant 3D Quest Relic (custom gothic PS1 reliquary artifact on target depth)
     if (this.world.questRelic && !this.world.questRelic.collected) {
       const qr = this.world.questRelic;
-      const qrModel = buildPsxLoot3DModel('sunlit_crown');
-      qrModel.group.scale.setScalar(1.45);
+      const qrModel = buildPsxLoot3DModel('dungeon_quest_relic');
+      qrModel.group.scale.setScalar(1.38);
       qrModel.group.position.set(qr.x, qr.y + 0.15, qr.z);
       this.entityGroup.add(qrModel.group);
 
@@ -2379,9 +2395,13 @@ export class MarbleHallEngine {
           archetype === 'stoneGiant' ||
           archetype === 'fireGiant' ||
           archetype === 'frostGiant';
-        const actorRig = buildPsxMonsterRig(archetype, isLargeSummon ? 2.25 : 1.85);
-        actorRig.setEmissiveBoost(0x1f6294, 0.32);
-        actorRig.setTint(0xdff6ff, 1);
+        const isButterfly = ally.kind === 'butterfly';
+        const actorRig = buildPsxMonsterRig(
+          archetype,
+          isButterfly ? 1.05 : isLargeSummon ? 2.25 : 1.85,
+        );
+        actorRig.setEmissiveBoost(isButterfly ? 0xf472b6 : 0x1f6294, isButterfly ? 0.55 : 0.32);
+        actorRig.setTint(isButterfly ? 0xfde68a : 0xdff6ff, 1);
         group.add(actorRig.group);
 
         const shadowGeo = new THREE.CircleGeometry(isLargeSummon ? 0.85 : 0.65, 16);
@@ -4876,18 +4896,21 @@ export class MarbleHallEngine {
   }
 
   private gatherSimInput(dt: number): SimInput {
+    const kb = this.keyBindings;
+    const isArrowBoundElsewhere = (arrow: string) =>
+      Object.values(kb).includes(arrow);
     let forward = 0;
     let strafe = 0;
-    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) forward += 1;
-    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) forward -= 1;
-    if (this.keys.has('KeyD')) strafe += 1;
-    if (this.keys.has('KeyA')) strafe -= 1;
+    if (this.keys.has(kb.moveForward) || (!isArrowBoundElsewhere('ArrowUp') && this.keys.has('ArrowUp'))) forward += 1;
+    if (this.keys.has(kb.moveBack) || (!isArrowBoundElsewhere('ArrowDown') && this.keys.has('ArrowDown'))) forward -= 1;
+    if (this.keys.has(kb.moveRight)) strafe += 1;
+    if (this.keys.has(kb.moveLeft)) strafe -= 1;
 
     let keyTurn = 0;
-    if (this.keys.has('ArrowLeft')) keyTurn += 2.35 * dt;
-    if (this.keys.has('ArrowRight')) keyTurn -= 2.35 * dt;
+    if (!isArrowBoundElsewhere('ArrowLeft') && this.keys.has('ArrowLeft')) keyTurn += 2.35 * dt;
+    if (!isArrowBoundElsewhere('ArrowRight') && this.keys.has('ArrowRight')) keyTurn -= 2.35 * dt;
 
-    const attackHeld = this.mouseDownLeft || this.keys.has('KeyJ');
+    const attackHeld = this.mouseDownLeft || this.keys.has(kb.attackKey);
 
     const input: SimInput = {
       forward,
@@ -4895,7 +4918,7 @@ export class MarbleHallEngine {
       turnYawDelta: this.pendingYawDelta + keyTurn,
       turnPitchDelta: this.pendingPitchDelta,
       jumpPressed: this.jumpQueued,
-      jumpHeld: this.keys.has('Space'),
+      jumpHeld: this.keys.has(kb.jump),
       attackPressed: this.attackQueued,
       attackHeld,
       attackKind: this.queuedSwingKind,
@@ -4916,24 +4939,42 @@ export class MarbleHallEngine {
 
   private scheduleNextFrame(): void {
     if (this.disposed) return;
-    this.frameId = requestAnimationFrame(this.loop);
+    this.loopScheduler.schedule(
+      this.loop,
+      (cb) => window.requestAnimationFrame(cb),
+      (id) => window.cancelAnimationFrame(id),
+    );
   }
 
-  private afterDraw(): void {
+  private afterDraw(token?: number): void {
     if (this.disposed) return;
+    if (typeof token === 'number' && !this.loopScheduler.isCurrent(token)) return;
     if (this.isSoftwareGl) {
-      window.setTimeout(() => this.scheduleNextFrame(), 90);
+      this.loopScheduler.scheduleDelayed(
+        90,
+        this.loop,
+        (cb) => window.requestAnimationFrame(cb),
+        (id) => window.cancelAnimationFrame(id),
+        (fn, ms) => window.setTimeout(fn, ms),
+        (id) => window.clearTimeout(id),
+      );
     } else {
       this.scheduleNextFrame();
     }
   }
 
-  private loop = (now: number): void => {
-    if (this.disposed) return;
+  private loop = (token: number): void => {
+    if (this.disposed || !this.loopScheduler.isCurrent(token)) return;
     try {
-      const rawDt = Math.min(0.05, Math.max(0.001, (now - this.lastFrameTime) / 1000));
-      this.lastFrameTime = now;
-      const nowSec = now * 0.001;
+      const clockNow = performance.now();
+      const delta = computeSafeFrameDeltaSec(clockNow, this.lastFrameTime);
+      this.lastFrameTime = delta.nextLastTimeMs;
+      if (!delta.shouldStep) {
+        this.afterDraw(token);
+        return;
+      }
+      const rawDt = delta.dt;
+      const nowSec = clockNow * 0.001;
 
       this.hitMarkerTimer = Math.max(0, this.hitMarkerTimer - rawDt);
       this.shieldBlockFlashTimer = Math.max(0, this.shieldBlockFlashTimer - rawDt);
@@ -5029,7 +5070,7 @@ export class MarbleHallEngine {
     } catch (err) {
       console.error('[GameScene loop]', err);
     } finally {
-      this.afterDraw();
+      this.afterDraw(token);
     }
   };
 
@@ -5050,6 +5091,8 @@ export class MarbleHallEngine {
   }
 
   private onKeyDown = (e: KeyboardEvent): void => {
+    if (this.rebindingActive) return;
+
     if (
       e.code === 'Space' ||
       e.code === 'ArrowUp' ||
@@ -5060,8 +5103,9 @@ export class MarbleHallEngine {
       e.preventDefault();
     }
 
-    const isCancelKey = e.code === 'KeyG' || e.code === 'Escape';
-    const isConfirmKey = e.code === 'KeyF';
+    const kb = this.keyBindings;
+    const isCancelKey = e.code === kb.cancel || e.code === 'Escape';
+    const isConfirmKey = e.code === kb.interact;
 
     if (this.phase === 'title') {
       this.audio.unlock();
@@ -5089,14 +5133,14 @@ export class MarbleHallEngine {
       return;
     }
 
-    // [G] Exit / Cancel closes any open modal/drawer cleanly
+    // Cancel key closes any open modal/drawer cleanly
     if (isCancelKey && this.isAnyDrawerOpen()) {
       this.closeAllDrawers();
       return;
     }
 
-    // [G] toggles Pause cleanly even while pointer-locked; [F] confirms/resumes when paused
-    if (e.code === 'KeyG') {
+    // Cancel key toggles Pause cleanly even while pointer-locked; Confirm resumes when paused
+    if (e.code === kb.cancel) {
       if (this.phase === 'playing') {
         this.pauseGame();
       } else if (this.phase === 'paused') {
@@ -5111,21 +5155,21 @@ export class MarbleHallEngine {
     }
 
     if (this.phase === 'playing') {
-      if (e.code === 'KeyX') {
+      if (e.code === kb.worldMap) {
         this.toggleWorldMap();
         return;
       }
-      if (e.code === 'KeyC') {
+      if (e.code === kb.menu) {
         this.toggleInventory();
         return;
       }
-      if (e.code === 'KeyV' || e.code === 'KeyM') {
+      if (e.code === kb.map || (kb.map === 'KeyV' && e.code === 'KeyM')) {
         this.toggleMap();
         return;
       }
     }
 
-    // Inside NPC dialogue, [F] immediately confirms any ready quest turn-in for that NPC
+    // Inside NPC dialogue, Confirm key immediately completes any ready quest turn-in for that NPC
     if (this.phase === 'playing' && isConfirmKey && this.npcDialogNpcId) {
       const npc = this.world.town.npcs.find((n) => n.id === this.npcDialogNpcId);
       if (npc) {
@@ -5144,13 +5188,13 @@ export class MarbleHallEngine {
     if (this.phase !== 'playing' || this.isAnyDrawerOpen()) return;
 
     if (!this.keys.has(e.code)) {
-      if (e.code === 'Tab') {
+      if (e.code === 'Tab' && !Object.values(kb).includes('Tab')) {
         if (this.world.locationMode === 'town' || this.world.locationMode === 'tavern') {
           e.preventDefault();
           this.cycleInteractable();
           return;
         }
-      } else if (e.code === 'KeyE') {
+      } else if (e.code === kb.useBound) {
         const boundItemId = this.world.player.equipment.equippedQuickItemId;
         if (boundItemId === 'scrollEnchantArmour' || boundItemId === 'scrollAmnesia') {
           this.useItemById(boundItemId);
@@ -5164,14 +5208,14 @@ export class MarbleHallEngine {
             this.castSpellById(this.world.player.equipment.equippedSpellId);
           }
         }
-      } else if (e.code === 'Space') {
+      } else if (e.code === kb.jump) {
         this.jumpQueued = true;
-      } else if (e.code === 'KeyJ') {
+      } else if (e.code === kb.attackKey) {
         if (this.world.locationMode === 'dungeon') {
           this.attackQueued = true;
           this.queuedSwingKind = null;
         }
-      } else if (e.code === 'KeyF') {
+      } else if (e.code === kb.interact) {
         if (this.world.locationMode === 'dungeon') {
           if (this.world.nearbyCultSanctum && this.world.dungeon.cultSanctum) {
             this.openCultModal();
@@ -5614,8 +5658,8 @@ export class MarbleHallEngine {
     // forces the graphics context back so the game resumes instead of freezing.
     this.stallWatchdogInterval = window.setInterval(() => {
       if (this.disposed || this.phase !== 'playing') return;
-      if (document.hidden) return;
-      const stalled = performance.now() - this.lastFrameTime > 1200;
+      if (document.hidden || (typeof document.hasFocus === 'function' && !document.hasFocus())) return;
+      const stalled = performance.now() - this.lastFrameTime > 2600;
       if (!stalled) return;
       const gl = this.renderer.getContext() as WebGL2RenderingContext | WebGLRenderingContext;
       if (gl.isContextLost?.()) {
@@ -5623,13 +5667,13 @@ export class MarbleHallEngine {
         (
           gl.getExtension('WEBGL_lose_context') as WEBGL_lose_context | null
         )?.restoreContext();
-      } else if (!this.disposed) {
-        // rAF clock died but GL is healthy: restart the loop manually.
-        console.error('[GameScene] render loop stalled — restarting frame clock');
+      } else if (!this.disposed && !this.loopScheduler.hasPending()) {
+        // Only restart if no animation frame is currently pending; SingleLoopScheduler
+        // guarantees prior handles are cancelled so two loops can never run concurrently.
         this.lastFrameTime = performance.now();
         this.scheduleNextFrame();
       }
-    }, 1000);
+    }, 1500);
   }
 
   public dispose(): void {
@@ -5639,7 +5683,10 @@ export class MarbleHallEngine {
       this.stallWatchdogInterval = null;
     }
     this.cancelPendingAutosave();
-    cancelAnimationFrame(this.frameId);
+    this.loopScheduler.dispose(
+      (id) => window.cancelAnimationFrame(id),
+      (id) => window.clearTimeout(id),
+    );
     this.resizeObserver.disconnect();
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);

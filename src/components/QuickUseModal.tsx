@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   ALL_SPELL_CIRCLES,
-  CIRCLE_ROMAN,
   RARITY_META,
   SKILL_SPECS,
   SPELLS,
@@ -246,7 +245,7 @@ export const QuickUseModal: React.FC<QuickUseModalProps> = ({
                 className="p-2.5 bg-[#1a110b] border-2 border-[#8a6728] flex flex-wrap items-center justify-between gap-2"
               >
                 <div className="text-sm font-bold tracking-wider uppercase text-[#c49a42]">
-                  SPELL CIRCLES · REFILLS ON DUNGEON ENTRY &amp; REST
+                  SPELL TIERS · REFILLS ON DUNGEON ENTRY &amp; REST
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 font-tabular">
                   {ALL_SPELL_CIRCLES.map((c) => {
@@ -264,7 +263,7 @@ export const QuickUseModal: React.FC<QuickUseModalProps> = ({
                               : 'bg-[#2e1416] text-[#ff8a8a] border-[#8f2d32]'
                         }`}
                       >
-                        {CIRCLE_ROMAN[c]}:{cur}/{max}
+                        T{c}:{cur}/{max}
                       </span>
                     );
                   })}
@@ -343,7 +342,7 @@ export const QuickUseModal: React.FC<QuickUseModalProps> = ({
                               </div>
                               <div className="flex flex-wrap items-center gap-x-2 text-base font-bold font-tabular mt-0.5">
                                 <span className="text-[#9ad0f5]">
-                                  C-{CIRCLE_ROMAN[sp.circle]} · {schoolNames}
+                                  TIER {sp.circle} · {schoolNames}
                                 </span>
                                 <span className={failColor}>
                                   {unlocked ? `FAIL ${failPct}%` : `NEED ${schoolNames} ${sp.minSchoolSkill}`}
@@ -477,7 +476,7 @@ export const QuickUseModal: React.FC<QuickUseModalProps> = ({
                                           {sp.deliveryTag}
                                         </div>
                                         <div className="text-sm font-bold font-tabular text-[#9ad0f5] leading-tight mt-0.5">
-                                          C-{CIRCLE_ROMAN[sp.circle]} · {schoolNames} ·{' '}
+                                          TIER {sp.circle} · {schoolNames} ·{' '}
                                           <span className={failColor}>
                                             {unlocked ? `FAIL ${failPct}%` : `NEED ${schoolNames} ${sp.minSchoolSkill}`}
                                           </span>
@@ -560,7 +559,7 @@ export const QuickUseModal: React.FC<QuickUseModalProps> = ({
                                       <div className="text-xs font-bold uppercase tracking-wide text-[#d4b678] truncate">
                                         {sp.deliveryTag}
                                       </div>
-                                      <div className="text-sm font-bold font-tabular text-[#9ad0f5]">C-{CIRCLE_ROMAN[sp.circle]}</div>
+                                      <div className="text-sm font-bold font-tabular text-[#9ad0f5]">TIER {sp.circle}</div>
                                     </div>
                                   </div>
                                   <button

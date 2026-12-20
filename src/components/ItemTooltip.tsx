@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   ARMOUR_EGO_META,
-  CIRCLE_ROMAN,
   RARITY_META,
   SKILL_SPECS,
   SPELLS,
@@ -101,15 +100,17 @@ const CONSUMABLE_EFFECT_TAG: Record<string, string> = {
   scrollVulnerability: 'HALVE ENEMY WILLPOWER',
   scrollTorment: 'HALVE ALL LIVING HP',
   scrollImmolation: 'BLAST NEARBY FOES',
-  wandFlame: 'FIRE BOLT',
-  wandIceblast: 'ICE BLAST (AOE)',
-  wandAcid: 'ACID BOLT · CORRODE',
-  wandPolymorph: 'POLYMORPH FOE',
-  wandCharming: 'CHARM FOE',
-  wandParalysis: 'PARALYZE FOE',
-  wandMindburst: 'MENTAL BLAST',
-  wandRoots: 'SNARE FOES IN ROOTS',
-  wandWarping: 'BLINK TARGET AWAY',
+  wandFlame: 'INSTANT FIRE BOLT',
+  wandIceblast: 'INSTANT ICE BLAST (AOE)',
+  wandAcid: 'INSTANT ACID BOLT · CORRODE',
+  wandPolymorph: 'INSTANT SHIFT FOE',
+  wandCharming: 'INSTANT LURE FOE',
+  wandParalysis: 'INSTANT STUN FOE',
+  wandLight: 'INSTANT LIGHT BURST',
+  wandQuicksilver: 'INSTANT DISPEL + BLAST',
+  wandMindburst: 'INSTANT MIND BLAST',
+  wandRoots: 'INSTANT BRIAR SNARE',
+  wandWarping: 'INSTANT WARP TARGET',
   dartPoison: 'THROW · POISON',
   dartCurare: 'THROW · SLOW + VENOM',
   dartAtropa: 'THROW · BLIND',
@@ -144,10 +145,11 @@ function getSlotLabel(def: ItemDef): string {
   }
   if (def.category === 'tome') {
     const count = getTomeSpellIds(def).length;
-    return count > 1 ? `SPELLBOOK (${count})` : 'GRIMOIRE';
+    return count > 1 ? `BOOK (${count})` : 'TOME';
   }
+  if (def.category === 'wand') return 'SIGIL';
   if (def.category === 'talisman') return 'TALISMAN';
-  if (def.category === 'evocable') return 'EVOCABLE';
+  if (def.category === 'evocable') return 'RELIC';
   return def.category.toUpperCase();
 }
 
@@ -301,11 +303,7 @@ export const ItemTooltip: React.FC<ItemTooltipProps> = ({ tooltip, hud }) => {
         left,
         top,
         background: 'rgba(18, 22, 28, 0.96)',
-        borderColor: slotRestriction?.locked
-          ? '#ef4444'
-          : item.isArtifact
-            ? '#cbd5e1'
-            : meta.borderColor,
+        borderColor: slotRestriction?.locked ? '#ef4444' : meta.borderColor,
         boxShadow: '0 8px 24px rgba(0,0,0,0.9)',
       }}
     >
@@ -315,18 +313,21 @@ export const ItemTooltip: React.FC<ItemTooltipProps> = ({ tooltip, hud }) => {
           src={getItemIconUrl(item.id)}
           alt={item.name}
           className="w-12 h-12 shrink-0 object-contain pixel-canvas bg-black/50 p-1 border"
-          style={{ borderColor: item.isArtifact ? '#cbd5e1' : meta.borderColor }}
+          style={{ borderColor: meta.borderColor }}
         />
         <div className="min-w-0 flex-1">
           <div
             className="kf-tall text-[32px] leading-none tracking-[0.06em]"
-            style={{ color: item.isArtifact ? '#f8fafc' : meta.color }}
+            style={{ color: meta.color }}
           >
             {item.name}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 mt-1 kf-tall text-[22px] leading-none tracking-wider uppercase">
             {item.isArtifact && (
-              <span className="px-1.5 py-0.5 bg-[#2a313c] text-[#f8fafc] border border-[#94a3b8]">
+              <span
+                className="px-1.5 py-0.5 bg-[#2a1f14] border"
+                style={{ color: meta.color, borderColor: meta.borderColor }}
+              >
                 ARTIFACT
               </span>
             )}
@@ -441,7 +442,7 @@ export const ItemTooltip: React.FC<ItemTooltipProps> = ({ tooltip, hud }) => {
         <div className="mt-2 px-2.5 py-1.5 bg-[#191624] border border-[#5b4d78] kf-tall text-[20px] leading-tight text-[#e2d8f8]">
           {talismanProfile && (
             <div className="flex items-center justify-between gap-2">
-              <span>SHIFT {talismanProfile.shapeshiftSkill.toFixed(1)}/{talismanProfile.minSkill}</span>
+              <span>MORPH {talismanProfile.shapeshiftSkill.toFixed(1)}/{talismanProfile.minSkill}</span>
               <span className={talismanProfile.hpPenaltyPct > 0 ? 'text-[#f87171]' : 'text-[#86efac]'}>
                 {talismanProfile.hpPenaltyPct > 0
                   ? `-${Math.round(talismanProfile.hpPenaltyPct * 100)}% HP`
@@ -474,7 +475,7 @@ export const ItemTooltip: React.FC<ItemTooltipProps> = ({ tooltip, hud }) => {
                 <div className="flex items-center justify-between gap-1.5 kf-tall text-[21px] leading-none">
                   <span className="text-[#f5f8fa] truncate">{sp.name}</span>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[#9ad0f5]">C-{CIRCLE_ROMAN[sp.circle]}</span>
+                    <span className="text-[#9ad0f5]">T{sp.circle}</span>
                     <span className="text-[#94a3b8]">{schools}</span>
                     {failPct !== null && (
                       <span className={failPct <= 15 ? 'text-[#86efac]' : failPct <= 40 ? 'text-[#fde047]' : 'text-[#f87171]'}>

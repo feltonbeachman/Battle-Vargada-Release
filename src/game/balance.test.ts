@@ -108,7 +108,7 @@ function setupBuild(world: SimWorld, build: BuildId): void {
       learnSpell(world, 'confuse', 4);
       learnSpell(world, 'slow', 4);
       equipAttackSpell(world, 'confuse');
-      setSkillTrainingMode(world, 'shortBlades', 'focus');
+      setSkillTrainingMode(world, 'shortBlades', 'train');
       setSkillTrainingMode(world, 'hexes', 'train');
       setSkillTrainingMode(world, 'dodging', 'train');
       break;
@@ -129,7 +129,7 @@ function setupBuild(world: SimWorld, build: BuildId): void {
       p.skills.longBlades.level = 4;
       p.skills.shields.level = 4;
       p.skills.fighting.level = 2;
-      setSkillTrainingMode(world, 'longBlades', 'focus');
+      setSkillTrainingMode(world, 'longBlades', 'train');
       setSkillTrainingMode(world, 'shields', 'train');
       setSkillTrainingMode(world, 'fighting', 'train');
       break;
@@ -149,7 +149,7 @@ function setupBuild(world: SimWorld, build: BuildId): void {
       p.skills.axes.level = 4;
       p.skills.armour.level = 3;
       p.skills.fighting.level = 2;
-      setSkillTrainingMode(world, 'axes', 'focus');
+      setSkillTrainingMode(world, 'axes', 'train');
       setSkillTrainingMode(world, 'armour', 'train');
       setSkillTrainingMode(world, 'fighting', 'train');
       break;
@@ -171,7 +171,7 @@ function setupBuild(world: SimWorld, build: BuildId): void {
       p.skills.macesFlails.level = 4;
       p.skills.armour.level = 3;
       p.skills.fighting.level = 2;
-      setSkillTrainingMode(world, 'macesFlails', 'focus');
+      setSkillTrainingMode(world, 'macesFlails', 'train');
       setSkillTrainingMode(world, 'armour', 'train');
       setSkillTrainingMode(world, 'fighting', 'train');
       break;
@@ -194,7 +194,7 @@ function setupBuild(world: SimWorld, build: BuildId): void {
       p.skills.polearms.level = 4;
       p.skills.fighting.level = 3;
       p.skills.dodging.level = 2;
-      setSkillTrainingMode(world, 'polearms', 'focus');
+      setSkillTrainingMode(world, 'polearms', 'train');
       setSkillTrainingMode(world, 'fighting', 'train');
       setSkillTrainingMode(world, 'dodging', 'train');
       break;
@@ -216,7 +216,7 @@ function setupBuild(world: SimWorld, build: BuildId): void {
       p.stats.baseDex = 14;
       p.skills.ranged.level = 4;
       p.skills.dodging.level = 3;
-      setSkillTrainingMode(world, 'ranged', 'focus');
+      setSkillTrainingMode(world, 'ranged', 'train');
       setSkillTrainingMode(world, 'dodging', 'train');
       break;
     }
@@ -241,7 +241,7 @@ function setupBuild(world: SimWorld, build: BuildId): void {
       learnSpell(world, 'fireball', 4);
       learnSpell(world, 'ironShot', 3);
       equipAttackSpell(world, 'fireball');
-      setSkillTrainingMode(world, 'fireMagic', 'focus');
+      setSkillTrainingMode(world, 'fireMagic', 'train');
       setSkillTrainingMode(world, 'conjurations', 'train');
       setSkillTrainingMode(world, 'spellcasting', 'train');
       break;
@@ -268,8 +268,8 @@ function setupBuild(world: SimWorld, build: BuildId): void {
       learnSpell(world, 'boltOfCold', 4);
       learnSpell(world, 'vampiricDraining', 4);
       equipAttackSpell(world, 'boltOfCold');
-      setSkillTrainingMode(world, 'iceMagic', 'focus');
-      setSkillTrainingMode(world, 'necromancy', 'focus');
+      setSkillTrainingMode(world, 'iceMagic', 'train');
+      setSkillTrainingMode(world, 'necromancy', 'train');
       setSkillTrainingMode(world, 'spellcasting', 'train');
       break;
     }

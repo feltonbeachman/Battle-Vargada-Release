@@ -116,11 +116,14 @@ function applyFloorLootGlow(
  * Replaces legacy 2D sprite ground loot billboards across dungeons & overworld.
  */
 export function buildPsxLoot3DModel(itemId: string): PsxLoot3DModel {
+  const isDungeonQuestRelic = itemId === 'dungeon_quest_relic' || itemId === 'sunlit_crown';
   const def = getItemDef(itemId);
-  const cat = def?.category ?? 'potion';
-  const glowColor = resolveGlowColor(def);
+  const cat = isDungeonQuestRelic ? 'relic' : (def?.category ?? 'potion');
+  const glowColor = isDungeonQuestRelic ? new THREE.Color(0xffcf5a) : resolveGlowColor(def);
   const accentHex = glowColor.getHex();
-  const isArtifact = Boolean(def?.isArtifact || def?.rarity === 'legendary' || def?.rarity === 'epic');
+  const isArtifact = Boolean(
+    isDungeonQuestRelic || def?.isArtifact || def?.rarity === 'legendary' || def?.rarity === 'epic',
+  );
 
   const root = new THREE.Group();
   const itemGroup = new THREE.Group();
@@ -353,13 +356,64 @@ export function buildPsxLoot3DModel(itemId: string): PsxLoot3DModel {
       add(regGeo(new THREE.BoxGeometry(0.07, 0.11, 0.02)), primaryGlowMat, ax, 0.44, az);
     }
   } else if (cat === 'relic') {
-    // Radiant 3D Ancient Crown / Orb Reliquary
-    add(regGeo(new THREE.CylinderGeometry(0.28, 0.24, 0.22, 8)), goldMat, 0, -0.04, 0);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      add(regGeo(new THREE.ConeGeometry(0.065, 0.2, 4)), goldMat, Math.cos(a) * 0.25, 0.15, Math.sin(a) * 0.25);
+    // Gothic PS1 Ancient Reliquary Shrine: tiered iron-bronze pedestal, four arched
+    // reliquary ribs, suspended crimson-gold relic core, tilted astrolabe ring & spire!
+    const darkIronMat = regMat(
+      new THREE.MeshLambertMaterial({
+        map: roughSteelMap,
+        color: 0x3b4252,
+        emissive: 0x2a1f16,
+        emissiveIntensity: 0.35,
+        flatShading: true,
+      }),
+    );
+    const coreGemMat = regMat(
+      new THREE.MeshLambertMaterial({
+        map: roughClothMap,
+        color: isDungeonQuestRelic ? 0xff4d6d : glowColor,
+        emissive: isDungeonQuestRelic ? 0xff9f1c : glowColor,
+        emissiveIntensity: 0.78,
+        flatShading: true,
+      }),
+    );
+
+    // Tiered octagonal base & bronze collar
+    add(regGeo(new THREE.CylinderGeometry(0.24, 0.32, 0.14, 8)), darkIronMat, 0, -0.34, 0);
+    add(regGeo(new THREE.CylinderGeometry(0.18, 0.24, 0.1, 8)), goldMat, 0, -0.22, 0);
+    // Fluted central pedestal neck
+    add(regGeo(new THREE.CylinderGeometry(0.085, 0.12, 0.22, 6)), darkIronMat, 0, -0.07, 0);
+    // Lower chalice cup cradling the core
+    add(regGeo(new THREE.CylinderGeometry(0.26, 0.1, 0.14, 8)), goldMat, 0, 0.08, 0);
+
+    // Four forged iron reliquary cage pillars curving around the suspended gem
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
+      add(
+        regGeo(new THREE.BoxGeometry(0.055, 0.44, 0.055)),
+        darkIronMat,
+        Math.cos(a) * 0.23,
+        0.32,
+        Math.sin(a) * 0.23,
+        0,
+        -a,
+        0,
+      );
+      add(
+        regGeo(new THREE.BoxGeometry(0.07, 0.07, 0.07)),
+        goldMat,
+        Math.cos(a) * 0.23,
+        0.54,
+        Math.sin(a) * 0.23,
+      );
     }
-    add(regGeo(new THREE.OctahedronGeometry(0.18, 0)), primaryGlowMat, 0, 0.22, 0);
+
+    // Suspended faceted relic crystal core + tilted gilded astrolabe ring
+    add(regGeo(new THREE.IcosahedronGeometry(0.16, 0)), coreGemMat, 0, 0.32, 0);
+    add(regGeo(new THREE.TorusGeometry(0.29, 0.028, 5, 12)), goldMat, 0, 0.32, 0, 0.55, 0.3, 0.2);
+
+    // Upper gothic canopy ring & pointed finial spire
+    add(regGeo(new THREE.CylinderGeometry(0.14, 0.25, 0.12, 8)), darkIronMat, 0, 0.58, 0);
+    add(regGeo(new THREE.ConeGeometry(0.11, 0.28, 6)), goldMat, 0, 0.78, 0);
   } else {
     // Talisman / Evocable: Floating Carved Mystic Crystal Idol
     add(regGeo(new THREE.OctahedronGeometry(0.26, 0)), primaryGlowMat, 0, 0.04, 0);

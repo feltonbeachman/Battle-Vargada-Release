@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { CIRCLE_ROMAN, MAX_ENCHANT_LEVEL, SPELLS, getItemDef } from '../game/content';
+import { MAX_ENCHANT_LEVEL, SPELLS, getItemDef } from '../game/content';
 import { getItemIconUrl, getSpellIconUrl } from '../game/icons';
-import { getActiveRunSummary, loadGraveyard } from '../game/persistence';
+import { GAME_VERSION, getActiveRunSummary, loadGraveyard } from '../game/persistence';
 import { ENCHANTABLE_ARMOUR_SLOTS, isSlotMelded } from '../game/simulation';
 import type { EnchantableArmourSlot, GraveyardEntry, HudSnapshot, SpellId } from '../game/types';
 import { GraveyardCharacterModal } from './GraveyardCharacterModal';
@@ -217,7 +217,7 @@ export const GameOverlays: React.FC<GameOverlaysProps> = ({
                   <div className="min-w-0 flex-1">
                     <div className="kf-tall text-2xl leading-none text-[#f1f5f9] truncate">{sp.name}</div>
                     <div className="kf-pixel text-xs text-[#93c5fd] mt-0.5">
-                      C-{CIRCLE_ROMAN[sp.circle]} · FREES {sp.circle} MEM
+                      TIER {sp.circle} · FREES {sp.circle} MEM
                     </div>
                   </div>
                 </button>
@@ -405,6 +405,14 @@ export const GameOverlays: React.FC<GameOverlaysProps> = ({
           </div>
         </div>
 
+        {/* Version label in bottom-right corner */}
+        <div
+          data-testid="game-version-label"
+          className="absolute bottom-3.5 right-5 z-10 kf-pixel text-[15px] tracking-[0.16em] text-[#94a3b8]"
+        >
+          {GAME_VERSION}
+        </div>
+
         {/* Graveyard Modal (Sorted Descending by Highest Score) */}
         {graveyardOpen && (
           <div
@@ -535,7 +543,7 @@ export const GameOverlays: React.FC<GameOverlaysProps> = ({
       >
         <div className="kf-window-solid w-full max-w-lg px-9 py-9 text-center" style={{ backgroundColor: 'rgba(42, 46, 54, 0.94)' }}>
           <div className="kf-tall text-xl tracking-widest uppercase text-[#94a3b8]">
-            {placeLabel} · LV {hud.stats.xl} · DAY {hud.worldDay}
+            {placeLabel} · LV {hud.stats.xl}
           </div>
           <h2 className="kf-tall text-6xl uppercase text-[#f1f5f9] kf-text-shadow mt-1">PAUSED</h2>
 

@@ -2,13 +2,13 @@ import type { ItemDef } from './types';
 
 /**
  * 36 Iconic DCSS Fixed Artifacts (Unrands / 고정 아티팩트) across ALL equipment slots
- * + Full DCSS Potions, Scrolls, Wands, Throwables, and Rechargeable Misc Evocables!
+ * + Full DCSS Potions, Scrolls, sigils, Throwables, and Rechargeable Misc Evocables!
  */
 export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   // --- ARTIFACT WEAPONS ---
   artSingingSword: {
     id: 'artSingingSword',
-    name: 'The Singing Sword',
+    name: 'Bell Blade',
     shortLabel: 'SingSwd',
     category: 'weapon',
     rarity: 'legendary',
@@ -34,7 +34,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artWrathOfTrog: {
     id: 'artWrathOfTrog',
-    name: 'The Bloodfury Cleaver',
+    name: 'Blood Cleaver',
     shortLabel: 'BldFury',
     category: 'weapon',
     rarity: 'legendary',
@@ -61,7 +61,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artSwordOfCerebov: {
     id: 'artSwordOfCerebov',
-    name: 'The Cinderlord Flamberge',
+    name: 'Cinder Blade',
     shortLabel: 'CindrFlm',
     category: 'weapon',
     rarity: 'relic',
@@ -87,7 +87,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artAutumnKatana: {
     id: 'artAutumnKatana',
-    name: 'The Autumn Katana',
+    name: 'Rust Katana',
     shortLabel: 'AutKatana',
     category: 'weapon',
     rarity: 'legendary',
@@ -110,7 +110,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artGyreAndGimble: {
     id: 'artGyreAndGimble',
-    name: 'Gyre and Gimble',
+    name: 'Twin Daggers',
     shortLabel: 'GyreGimb',
     category: 'weapon',
     rarity: 'legendary',
@@ -134,7 +134,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artSpriggansKnife: {
     id: 'artSpriggansKnife',
-    name: "The Spriggan's Knife",
+    name: 'Needle Dirk',
     shortLabel: 'SprigKnf',
     category: 'weapon',
     rarity: 'epic',
@@ -158,7 +158,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artObsidianAxe: {
     id: 'artObsidianAxe',
-    name: 'The Obsidian Axe',
+    name: 'Glass Axe',
     shortLabel: 'ObsidAxe',
     category: 'weapon',
     rarity: 'epic',
@@ -183,7 +183,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artDarkMaul: {
     id: 'artDarkMaul',
-    name: 'The Dark Maul',
+    name: 'Black Maul',
     shortLabel: 'DarkMaul',
     category: 'weapon',
     rarity: 'relic',
@@ -209,7 +209,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artWyrmbane: {
     id: 'artWyrmbane',
-    name: 'Wyrmbane',
+    name: 'Drake Lance',
     shortLabel: 'Wyrmbane',
     category: 'weapon',
     rarity: 'relic',
@@ -236,7 +236,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artRift: {
     id: 'artRift',
-    name: 'Rift',
+    name: 'Tear Spear',
     shortLabel: 'Rift',
     category: 'weapon',
     rarity: 'legendary',
@@ -260,7 +260,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artFrostbite: {
     id: 'artFrostbite',
-    name: 'Frostbite',
+    name: 'Rime Axe',
     shortLabel: 'Frostbite',
     category: 'weapon',
     rarity: 'legendary',
@@ -286,7 +286,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artArcBlade: {
     id: 'artArcBlade',
-    name: 'The Arc Blade',
+    name: 'Volt Saber',
     shortLabel: 'ArcBlade',
     category: 'weapon',
     rarity: 'epic',
@@ -309,7 +309,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artDevastator: {
     id: 'artDevastator',
-    name: 'The Devastator',
+    name: 'Crag Club',
     shortLabel: 'Devastat',
     category: 'weapon',
     rarity: 'legendary',
@@ -334,7 +334,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artZephyr: {
     id: 'artZephyr',
-    name: 'Zephyr',
+    name: 'Gale Bow',
     shortLabel: 'Zephyr',
     category: 'weapon',
     rarity: 'legendary',
@@ -362,7 +362,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artDamnation: {
     id: 'artDamnation',
-    name: 'Damnation',
+    name: 'Brimstone Bow',
     shortLabel: 'Damnatn',
     category: 'weapon',
     rarity: 'relic',
@@ -390,7 +390,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artPunk: {
     id: 'artPunk',
-    name: 'Punk',
+    name: 'Acid Sling',
     shortLabel: 'Punk',
     category: 'weapon',
     rarity: 'epic',
@@ -417,7 +417,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artStaffOfDispater: {
     id: 'artStaffOfDispater',
-    name: 'The Iron Scepter of Ash',
+    name: 'Ash Rod',
     shortLabel: 'IronScep',
     category: 'weapon',
     rarity: 'relic',
@@ -442,7 +442,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artStaffOfOlgreb: {
     id: 'artStaffOfOlgreb',
-    name: 'The Emerald Venomstaff',
+    name: 'Venom Rod',
     shortLabel: 'VnmStaff',
     category: 'weapon',
     rarity: 'legendary',
@@ -467,7 +467,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artMajinBo: {
     id: 'artMajinBo',
-    name: 'The Sanguine Quarterstaff',
+    name: 'Blood Staff',
     shortLabel: 'SangStf',
     category: 'weapon',
     rarity: 'legendary',
@@ -495,7 +495,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   // --- ARTIFACT ARMOUR, SHIELDS, HELMS, CLOAKS, GLOVES & BOOTS ---
   artOrangeCrystalPlate: {
     id: 'artOrangeCrystalPlate',
-    name: 'The Orange Crystal Plate Armor',
+    name: 'Amber Plate',
     shortLabel: 'OrngCrys',
     category: 'armour',
     armourSlot: 'body',
@@ -517,7 +517,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artMaxwellsArmour: {
     id: 'artMaxwellsArmour',
-    name: 'Faraday Plate Armor',
+    name: 'Coil Plate',
     shortLabel: 'FaraArm',
     category: 'armour',
     armourSlot: 'body',
@@ -537,7 +537,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artScalesDragonKing: {
     id: 'artScalesDragonKing',
-    name: 'The Scales of the Dragon King',
+    name: 'King Scales',
     shortLabel: 'DrgnKing',
     category: 'armour',
     armourSlot: 'body',
@@ -560,7 +560,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artFaerieDragonScales: {
     id: 'artFaerieDragonScales',
-    name: 'The Faerie Dragon Scales',
+    name: 'Fey Scales',
     shortLabel: 'FaerDrg',
     category: 'armour',
     armourSlot: 'body',
@@ -582,7 +582,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artRobeOfNight: {
     id: 'artRobeOfNight',
-    name: 'The Robe of Night',
+    name: 'Night Robe',
     shortLabel: 'RobeNght',
     category: 'armour',
     armourSlot: 'body',
@@ -602,7 +602,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artHatOfAlchemist: {
     id: 'artHatOfAlchemist',
-    name: 'The Hat of the Alchemist',
+    name: 'Vial Hat',
     shortLabel: 'AlchHat',
     category: 'armour',
     armourSlot: 'head',
@@ -626,7 +626,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artMaskOfDragon: {
     id: 'artMaskOfDragon',
-    name: 'The Mask of the Dragon',
+    name: 'Wyrm Mask',
     shortLabel: 'DrgnMask',
     category: 'armour',
     armourSlot: 'head',
@@ -647,7 +647,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artHoodOfAssassin: {
     id: 'artHoodOfAssassin',
-    name: 'The Hood of the Assassin',
+    name: 'Shade Hood',
     shortLabel: 'AssnHood',
     category: 'armour',
     armourSlot: 'head',
@@ -666,7 +666,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artCloakOfStarlight: {
     id: 'artCloakOfStarlight',
-    name: 'The Cloak of Starlight',
+    name: 'Star Cloak',
     shortLabel: 'StarClk',
     category: 'armour',
     armourSlot: 'cloak',
@@ -686,7 +686,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artGauntletsOfWar: {
     id: 'artGauntletsOfWar',
-    name: 'The Gauntlets of War',
+    name: 'War Fists',
     shortLabel: 'WarGnt',
     category: 'armour',
     armourSlot: 'gloves',
@@ -703,7 +703,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artFencersGloves: {
     id: 'artFencersGloves',
-    name: "The Fencer's Gloves",
+    name: 'Duel Gloves',
     shortLabel: 'FencGlv',
     category: 'armour',
     armourSlot: 'gloves',
@@ -720,7 +720,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artSevenLeagueBoots: {
     id: 'artSevenLeagueBoots',
-    name: 'The Seven-League Boots',
+    name: 'Stride Boots',
     shortLabel: '7League',
     category: 'armour',
     armourSlot: 'boots',
@@ -738,7 +738,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artWarlocksMirror: {
     id: 'artWarlocksMirror',
-    name: "The Warlock's Mirror",
+    name: 'Hex Mirror',
     shortLabel: 'WlkMirr',
     category: 'armour',
     armourSlot: 'shield',
@@ -758,7 +758,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artShieldOfGong: {
     id: 'artShieldOfGong',
-    name: 'The Shield of the Gong',
+    name: 'Bell Shield',
     shortLabel: 'GongShd',
     category: 'armour',
     armourSlot: 'shield',
@@ -780,7 +780,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   // --- ARTIFACT AMULETS & RINGS ---
   artAmuletFourWinds: {
     id: 'artAmuletFourWinds',
-    name: 'The Amulet of the Four Winds',
+    name: 'Wind Amulet',
     shortLabel: '4Winds',
     category: 'amulet',
     rarity: 'legendary',
@@ -796,7 +796,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artBroochOfShielding: {
     id: 'artBroochOfShielding',
-    name: 'The Brooch of Shielding',
+    name: 'Aegis Brooch',
     shortLabel: 'Brooch',
     category: 'amulet',
     rarity: 'epic',
@@ -812,7 +812,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artNecklaceBloodlust: {
     id: 'artNecklaceBloodlust',
-    name: 'The Necklace of Bloodlust',
+    name: 'Fury Chain',
     shortLabel: 'BldLust',
     category: 'amulet',
     rarity: 'legendary',
@@ -829,7 +829,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artRingOfMage: {
     id: 'artRingOfMage',
-    name: 'The Ring of the Mage',
+    name: 'Mage Ring',
     shortLabel: 'MageRng',
     category: 'ring',
     rarity: 'legendary',
@@ -846,7 +846,7 @@ export const DCSS_FIXED_ARTIFACTS: Record<string, ItemDef> = {
   },
   artRingOctopusKing: {
     id: 'artRingOctopusKing',
-    name: 'The Ring of the Octopus King',
+    name: 'Crown Ring',
     shortLabel: 'OctoKing',
     category: 'ring',
     rarity: 'relic',
@@ -894,20 +894,20 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
   },
   potionLignification: {
     id: 'potionLignification',
-    name: 'Lignify',
-    shortLabel: 'LIGNIFY',
+    name: 'Ironbark',
+    shortLabel: 'IRONBARK',
     category: 'potion',
     rarity: 'uncommon',
     effectId: 'lignification',
     cooldown: 2.0,
     color: '#854d0e',
     baseValue: 68,
-    description: 'POTION (Tree Form): +22 AC, +45 HP, rPois, rN++ for 14s, but roots you in place!',
+    description: 'POTION: Hardens your body into ironbark for 14s (+22 AC, +45 HP, poison & drain resist, rooted in place).',
   },
   potionCancellation: {
     id: 'potionCancellation',
-    name: 'Cancel',
-    shortLabel: 'CANCEL',
+    name: 'Cleanse',
+    shortLabel: 'CLEANSE',
     category: 'potion',
     rarity: 'uncommon',
     ultraLootOnly: true,
@@ -915,55 +915,55 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
     cooldown: 1.4,
     color: '#cbd5e1',
     baseValue: 74,
-    description: 'POTION: Instantly dispels ALL debuffs, hexes, poison, corrosion, silence & slow.',
+    description: 'POTION: Instantly wipes away ALL debuffs, hexes, poison, corrosion, silence & slow.',
   },
   potionAttraction: {
     id: 'potionAttraction',
-    name: 'Attract',
-    shortLabel: 'ATTRACT',
+    name: 'Taunt',
+    shortLabel: 'TAUNT',
     category: 'potion',
     rarity: 'common',
     effectId: 'attraction',
     cooldown: 1.8,
     color: '#ec4899',
     baseValue: 48,
-    description: 'POTION: Pulls distant kiting enemies and casters straight into melee cleave range!',
+    description: 'POTION: Pulls distant kiting enemies and casters straight into melee cleave range.',
   },
   potionEnlightenment: {
     id: 'potionEnlightenment',
-    name: 'Enlighten',
-    shortLabel: 'ENLIGHT',
+    name: 'Featherlight',
+    shortLabel: 'FEATHER',
     category: 'potion',
     rarity: 'uncommon',
     effectId: 'enlightenment',
     cooldown: 1.8,
     color: '#7dd3fc',
     baseValue: 76,
-    description: 'POTION: Grants Flight (+3.0 Jump, +6 EV), +45 MR & +6 INT for 22s.',
+    description: 'POTION: Grants high jump (+3.0 Jump, +6 EV), +45 MR & +6 INT for 22s.',
   },
   potionAmbrosia: {
     id: 'potionAmbrosia',
-    name: 'Ambrosia',
-    shortLabel: 'AMBROSIA',
+    name: 'Nectar',
+    shortLabel: 'NECTAR',
     category: 'potion',
     rarity: 'rare',
     effectId: 'ambrosia',
     cooldown: 2.0,
     color: '#fbbf24',
     baseValue: 118,
-    description: 'POTION: Instantly heals +25 HP, grants rapid regen (+90 HP over 8s) and restores +2 charges to every Spell Circle over a brief dizzy haze.',
+    description: 'POTION: Heals +25 HP immediately, grants rapid regen (+90 HP over 8s) and restores +2 charges to every Spell Circle.',
   },
   potionMutation: {
     id: 'potionMutation',
-    name: 'Mutate',
-    shortLabel: 'MUTATE',
+    name: 'Growth',
+    shortLabel: 'GROWTH',
     category: 'potion',
     rarity: 'rare',
     effectId: 'mutation',
     cooldown: 2.0,
     color: '#a855f7',
     baseValue: 195,
-    description: 'POTION: Imbues a lasting beneficial mutation (+1 permanent STR, DEX, or INT & +12 Max HP)!',
+    description: 'POTION: Grants +1 permanent STR, DEX, or INT & +12 Max HP.',
   },
   potionExperience: {
     id: 'potionExperience',
@@ -976,33 +976,33 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
     cooldown: 2.0,
     color: '#facc15',
     baseValue: 980,
-    description: 'POTION (Rare Elixir): Grants a massive surge of Experience & Skill training XP immediately!',
+    description: 'POTION (Rare Elixir): Grants a massive surge of Experience & Skill training XP immediately.',
   },
 
   // --- SCROLLS ---
   scrollNoise: {
     id: 'scrollNoise',
-    name: 'Noise',
-    shortLabel: 'NoiseScr',
+    name: 'Thunderclap',
+    shortLabel: 'THUNDER',
     category: 'scroll',
     rarity: 'common',
     effectId: 'noise',
     cooldown: 1.5,
     color: '#f59e0b',
     baseValue: 38,
-    description: 'SCROLL: Shatters silence with a thunderclap that lures enemies toward your choke point.',
+    description: 'SCROLL: Shatters silence with a thunderclap that lures nearby enemies toward you.',
   },
   scrollFog: {
     id: 'scrollFog',
     name: 'Fog',
-    shortLabel: 'FogScr',
+    shortLabel: 'FOG',
     category: 'scroll',
     rarity: 'uncommon',
     effectId: 'fog',
     cooldown: 1.6,
     color: '#cbd5e1',
     baseValue: 68,
-    description: 'SCROLL: Envelops you in thick mist for 16s (+14 EV & Repel Missiles against archers/casters).',
+    description: 'SCROLL: Envelops you in thick mist for 16s (+14 EV & deflects missiles from archers/casters).',
   },
   scrollVulnerability: {
     id: 'scrollVulnerability',
@@ -1018,7 +1018,7 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
   },
   scrollBrandWeapon: {
     id: 'scrollBrandWeapon',
-    name: 'Brand Weapon',
+    name: 'Brand',
     shortLabel: 'BRAND',
     category: 'scroll',
     rarity: 'rare',
@@ -1026,12 +1026,12 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
     cooldown: 1.8,
     color: '#fb923c',
     baseValue: 260,
-    description: 'Imbues your wielded weapon with a random brand (Flaming, Freezing, Electrocution, Vampirism, Heavy, Speed, or Holy Wrath).',
+    description: 'Imbues your wielded weapon with a random brand (Flaming, Freezing, Shock, Vampiric, Heavy, Speed, or Holy).',
   },
   scrollAcquirement: {
     id: 'scrollAcquirement',
-    name: 'Acquire',
-    shortLabel: 'ACQUIRE',
+    name: 'Fortune',
+    shortLabel: 'FORTUNE',
     category: 'scroll',
     rarity: 'epic',
     ultraLootOnly: true,
@@ -1039,19 +1039,19 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
     cooldown: 2.0,
     color: '#facc15',
     baseValue: 1650,
-    description: 'SCROLL (RARE): Conjures a high-tier Rare, Epic, Legendary, or Artifact piece of gear straight into your pack!',
+    description: 'SCROLL (RARE): Conjures a high-tier Rare, Epic, Legendary, or Artifact piece of gear straight into your pack.',
   },
   scrollButterflies: {
     id: 'scrollButterflies',
     name: 'Butterflies',
-    shortLabel: 'Buttrfly',
+    shortLabel: 'BUTTRFLY',
     category: 'scroll',
     rarity: 'uncommon',
     effectId: 'butterflies',
     cooldown: 1.8,
     color: '#f472b6',
     baseValue: 78,
-    description: 'SCROLL: Releases a fluttering cloud of 4 spectral butterflies to block pursuers & absorb shots.',
+    description: 'SCROLL: Releases 4 fluttering spectral butterflies to block pursuers & absorb incoming shots.',
   },
   scrollPoison: {
     id: 'scrollPoison',
@@ -1078,10 +1078,10 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
     description: 'SCROLL: Forget a memorized spell to free up spell slots & levels while keeping it in your Spell Library to relearn later.',
   },
 
-  // --- 9 NEW DCSS WANDS (bringing total wands to 12!) ---
+  // --- 9 NEW DCSS sigils (bringing total sigils to 12!) ---
   wandFlame: {
     id: 'wandFlame',
-    name: 'Flame Wand',
+    name: 'Ember Sigil',
     shortLabel: 'FLAME',
     category: 'wand',
     rarity: 'common',
@@ -1090,11 +1090,11 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
     cooldown: 0.9,
     color: '#f97316',
     baseValue: 145,
-    description: 'WAND (8 chg): Fires searing bolts of flame that cauterize Hydra heads.',
+    description: 'INSTANT SIGIL (8 chg): Fires searing bolts of flame that cauterize Hydra heads.',
   },
   wandPolymorph: {
     id: 'wandPolymorph',
-    name: 'Polymorph Wand',
+    name: 'Shift Sigil',
     shortLabel: 'POLY',
     category: 'wand',
     rarity: 'uncommon',
@@ -1103,11 +1103,11 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
     cooldown: 1.3,
     color: '#e879f9',
     baseValue: 220,
-    description: 'WAND (5 chg): Warps non-boss foes, slashing their max HP, confusing them & stripping armor.',
+    description: 'INSTANT SIGIL (5 chg): Warps non-boss foes, slashing their max HP, confusing them & stripping armor.',
   },
   wandCharming: {
     id: 'wandCharming',
-    name: 'Charm Wand',
+    name: 'Lure Sigil',
     shortLabel: 'CHARM',
     category: 'wand',
     rarity: 'uncommon',
@@ -1116,11 +1116,11 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
     cooldown: 1.3,
     color: '#f472b6',
     baseValue: 235,
-    description: 'WAND (5 chg): Enchants target enemy into fierce confusion & fear so it turns from you.',
+    description: 'INSTANT SIGIL (5 chg): Enchants target enemy into fierce confusion & fear so it turns from you.',
   },
   wandParalysis: {
     id: 'wandParalysis',
-    name: 'Paralyze Wand',
+    name: 'Stun Sigil',
     shortLabel: 'PARALYZE',
     category: 'wand',
     rarity: 'rare',
@@ -1129,11 +1129,11 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
     cooldown: 1.4,
     color: '#fde047',
     baseValue: 320,
-    description: 'WAND (4 chg): Freezes targeted enemy solid for 4.5s, opening devastating stabs & crits!',
+    description: 'INSTANT SIGIL (4 chg): Freezes targeted enemy solid for 4.5s, opening devastating stabs & crits!',
   },
   wandLight: {
     id: 'wandLight',
-    name: 'Light Wand',
+    name: 'Sun Sigil',
     shortLabel: 'LIGHT',
     category: 'wand',
     rarity: 'rare',
@@ -1142,11 +1142,11 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
     cooldown: 1.1,
     color: '#fef08a',
     baseValue: 310,
-    description: 'WAND (5 chg): Fires a piercing solar beam that blinds foes & deals bonus damage to undead.',
+    description: 'INSTANT SIGIL (5 chg): Fires a piercing solar beam that blinds foes & deals bonus damage to undead.',
   },
   wandQuicksilver: {
     id: 'wandQuicksilver',
-    name: 'Quicksilver Wand',
+    name: 'Null Sigil',
     shortLabel: 'QUICKSILV',
     category: 'wand',
     rarity: 'rare',
@@ -1155,11 +1155,11 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
     cooldown: 1.1,
     color: '#cbd5e1',
     baseValue: 300,
-    description: 'WAND (5 chg): Pure unresistable bolt that strips enemy buffs & silences casters.',
+    description: 'INSTANT SIGIL (5 chg): Pure unresistable bolt that strips enemy buffs & silences casters.',
   },
   wandRoots: {
     id: 'wandRoots',
-    name: 'Root Wand',
+    name: 'Briar Sigil',
     shortLabel: 'ROOT',
     category: 'wand',
     rarity: 'uncommon',
@@ -1168,11 +1168,11 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
     cooldown: 1.2,
     color: '#4ade80',
     baseValue: 230,
-    description: 'WAND (5 chg): Erupts entangling briars around your target, slowing & damaging nearby foes.',
+    description: 'INSTANT SIGIL (5 chg): Erupts entangling briars around your target, slowing & damaging nearby foes.',
   },
   wandWarping: {
     id: 'wandWarping',
-    name: 'Warp Wand',
+    name: 'Warp Sigil',
     shortLabel: 'WARP',
     category: 'wand',
     rarity: 'rare',
@@ -1181,7 +1181,7 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
     cooldown: 1.2,
     color: '#c084fc',
     baseValue: 290,
-    description: 'WAND (5 chg): Tears space around a foe, blinking them violently backward with warp damage.',
+    description: 'INSTANT SIGIL (5 chg): Tears space around a foe, blinking them violently backward with warp damage.',
   },
 
   // --- 4 NEW DCSS THROWABLES ---
@@ -1199,7 +1199,7 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
   },
   silverJavelin: {
     id: 'silverJavelin',
-    name: 'Silver Javelin',
+    name: 'Silver Spear',
     shortLabel: 'SILV JAV',
     category: 'throwable',
     rarity: 'rare',
@@ -1237,7 +1237,7 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
   // --- 10 DCSS MISC EVOCABLES (잡동사니 — Rechargeable on Kill/XP!) ---
   evokePhialOfFloods: {
     id: 'evokePhialOfFloods',
-    name: 'Phial of Floods',
+    name: 'Tide Flask',
     shortLabel: 'PhialFld',
     category: 'evocable',
     rarity: 'rare',
@@ -1251,7 +1251,7 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
   },
   evokeLightningRod: {
     id: 'evokeLightningRod',
-    name: 'Lightning Rod',
+    name: 'Spark Rod',
     shortLabel: 'LtngRod',
     category: 'evocable',
     rarity: 'rare',
@@ -1265,7 +1265,7 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
   },
   evokeTremorstones: {
     id: 'evokeTremorstones',
-    name: 'Tin of Tremorstones',
+    name: 'Quake Tin',
     shortLabel: 'TremorStn',
     category: 'evocable',
     rarity: 'rare',
@@ -1279,7 +1279,7 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
   },
   evokeBoxOfBeasts: {
     id: 'evokeBoxOfBeasts',
-    name: 'Box of Beasts',
+    name: 'Hound Box',
     shortLabel: 'BoxBeasts',
     category: 'evocable',
     rarity: 'rare',
@@ -1293,7 +1293,7 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
   },
   evokeCondenserVane: {
     id: 'evokeCondenserVane',
-    name: 'Condenser Vane',
+    name: 'Mist Vane',
     shortLabel: 'CondVane',
     category: 'evocable',
     rarity: 'rare',
@@ -1307,7 +1307,7 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
   },
   evokePhantomMirror: {
     id: 'evokePhantomMirror',
-    name: 'Phantom Mirror',
+    name: 'Twin Glass',
     shortLabel: 'PhtMirror',
     category: 'evocable',
     rarity: 'epic',
@@ -1322,7 +1322,7 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
   },
   evokeHornOfGeryon: {
     id: 'evokeHornOfGeryon',
-    name: 'Horn of the Red Gate',
+    name: 'Red Horn',
     shortLabel: 'RedHorn',
     category: 'evocable',
     rarity: 'epic',
@@ -1337,7 +1337,7 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
   },
   evokeSackOfSpiders: {
     id: 'evokeSackOfSpiders',
-    name: 'Sack of Spiders',
+    name: 'Web Sack',
     shortLabel: 'SpidrSack',
     category: 'evocable',
     rarity: 'uncommon',
@@ -1351,7 +1351,7 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
   },
   evokeCrystalBall: {
     id: 'evokeCrystalBall',
-    name: 'Crystal Ball of Energy',
+    name: 'Mana Orb',
     shortLabel: 'CrysBall',
     category: 'evocable',
     rarity: 'rare',
@@ -1365,7 +1365,7 @@ export const DCSS_CONSUMABLES_AND_EVOCABLES: Record<string, ItemDef> = {
   },
   evokeGravitas: {
     id: 'evokeGravitas',
-    name: 'Gravitas Stone',
+    name: 'Pull Stone',
     shortLabel: 'Gravitas',
     category: 'evocable',
     rarity: 'rare',

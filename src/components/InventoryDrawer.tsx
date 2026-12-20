@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ALL_SPELL_CIRCLES,
-  CIRCLE_ROMAN,
   GODS,
   MAX_SKILL_LEVEL,
+  RARITY_META,
   SKILL_SPECS,
   SPELLS,
   TALISMAN_FORM_META,
   getItemDef,
+  getItemRarity,
 } from '../game/content';
 import {
   getItemEquipSlotKey,
@@ -16,6 +17,12 @@ import {
 } from '../game/gearPenalties';
 import { resolveActiveBoundAction } from '../game/hudHelpers';
 import { getGodIconUrl, getItemIconUrl, getSpellIconUrl } from '../game/icons';
+import {
+  DEFAULT_KEYBINDINGS,
+  formatKeyCodeLabel,
+  type ControlActionId,
+  type KeyBindings,
+} from '../game/keybindings';
 import type { AutomapSnapshot } from '../game/scene';
 import {
   MAX_MEMORIZED_SPELLS,
@@ -71,6 +78,10 @@ interface InventoryDrawerProps {
   onSetMasterVolume: (value: number) => void;
   onSetMusicVolume: (value: number) => void;
   onSetSfxVolume: (value: number) => void;
+  keyBindings?: KeyBindings;
+  onRebindControl?: (action: ControlActionId, newCode: string) => void;
+  onResetKeyBindings?: () => void;
+  onRebindingChange?: (active: boolean) => void;
   onSaveAndQuit: () => void;
   onClose: () => void;
 }
@@ -116,19 +127,19 @@ const EQUIP_CATEGORIES = new Set(['weapon', 'armour', 'ring', 'amulet', 'talisma
 const SKILL_CATEGORIES: { id: string; label: string; color: string; skills: SkillId[] }[] = [
   {
     id: 'combat',
-    label: 'WEAPONS & COMBAT',
+    label: 'COMBAT',
     color: '#fca5a5',
     skills: ['fighting', 'shortBlades', 'longBlades', 'axes', 'macesFlails', 'polearms', 'staves', 'ranged'],
   },
   {
     id: 'defense',
-    label: 'DEFENSE & ARTIFICE',
+    label: 'DEFENSE',
     color: '#86efac',
     skills: ['armour', 'dodging', 'shields', 'stealth', 'evocations', 'shapeshifting'],
   },
   {
     id: 'magic',
-    label: 'MAGIC SCHOOLS',
+    label: 'MAGIC',
     color: '#93c5fd',
     skills: ['spellcasting', 'conjurations', 'fireMagic', 'iceMagic', 'hexes', 'necromancy', 'translocations'],
   },
@@ -169,9 +180,15 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
   onSetMasterVolume,
   onSetMusicVolume,
   onSetSfxVolume,
+  keyBindings = DEFAULT_KEYBINDINGS,
+  onRebindControl,
+  onResetKeyBindings,
+  onRebindingChange,
   onSaveAndQuit,
   onClose,
 }) => {
+  const bindKeyLabel = formatKeyCodeLabel(keyBindings.useBound);
+  const menuKeyLabel = formatKeyCodeLabel(keyBindings.menu);
   const [tab, setTab] = useState<MenuTab>('character');
   const [mapMode, setMapMode] = useState<'local' | 'world'>('local');
   const [magicView, setMagicView] = useState<'memorized' | 'library'>('memorized');
@@ -311,19 +328,20 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
     });
   };
 
-  const showSkillTip = (skillId: SkillId, e: React.MouseEvent) => {
+  const showSkillTip = (skillId: SkillId, e: React.MouseEvent, overrideMode?: 'off' | 'train') => {
     const spec = SKILL_SPECS[skillId];
     const st = hud.skills[skillId];
-    const mode = st?.mode ?? 'off';
-    const modeLabel = mode === 'focus' ? 'FOCUS (*)' : mode === 'train' ? 'TRAIN (+)' : 'OFF (-)';
+    const mode = overrideMode ?? st?.mode ?? 'off';
+    const intLvl = Math.floor(st?.level ?? 0);
+    const modeLabel = mode === 'train' ? '+ TRAINING' : 'OFF';
     setItemTip(null);
     setSpellTip(null);
     setStatTip({
       title: spec.name.toUpperCase(),
-      value: `${(st?.level ?? 0).toFixed(1)} / ${MAX_SKILL_LEVEL}`,
+      value: `${intLvl}/${MAX_SKILL_LEVEL}`,
       subtitle: modeLabel,
       description: spec.summary,
-      accentColor: '#93c5fd',
+      accentColor: mode === 'train' ? '#86efac' : '#93c5fd',
       x: e.clientX,
       y: e.clientY,
     });
@@ -354,6 +372,9 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
       }
     };
 
+    const weaponRarityMeta =
+      def && def.category === 'weapon' ? RARITY_META[getItemRarity(def)] : null;
+
     return (
       <button
         key={key}
@@ -361,6 +382,7 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
         data-testid={`equip-slot-${key}`}
         data-melded={isMelded ? 'true' : 'false'}
         data-locked={isLocked ? 'true' : 'false'}
+        data-rarity={weaponRarityMeta ? weaponRarityMeta.id : undefined}
         aria-label={def ? `${label}: ${def.name}` : `${label}: Empty`}
         onMouseEnter={handleSlotHover}
         onMouseMove={handleSlotHover}
@@ -381,9 +403,14 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
                 : 'border-white/15 bg-black/25 opacity-75 hover:border-white/40'
         }`}
         style={
-          def && !isLocked && !isMelded && def.color
-            ? { borderBottomWidth: '2px', borderBottomColor: def.color }
-            : undefined
+          !isLocked && !isMelded && weaponRarityMeta
+            ? {
+                borderColor: weaponRarityMeta.borderColor,
+                backgroundColor: weaponRarityMeta.bgTint,
+              }
+            : def && !isLocked && !isMelded && def.color
+              ? { borderBottomWidth: '2px', borderBottomColor: def.color }
+              : undefined
         }
       >
         <span
@@ -530,7 +557,7 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
             }}
             className="kf-btn kf-tall px-3 py-1.5 text-[24px] leading-none uppercase cursor-pointer whitespace-nowrap sm:w-full"
           >
-            CLOSE [C]
+            CLOSE [{menuKeyLabel}]
           </button>
         </nav>
 
@@ -546,9 +573,6 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
                 <div className="flex items-baseline justify-between border-b border-white/20 pb-1">
                   <span className="kf-tall text-[30px] leading-none tracking-[0.08em] text-[#f4f7fa] kf-text-shadow">
                     {hud.rp.heroName.toUpperCase()} — LV {hud.stats.xl}
-                  </span>
-                  <span className="kf-tall text-[28px] leading-none text-[#dce4ee] kf-text-shadow">
-                    {hud.gold}G
                   </span>
                 </div>
 
@@ -919,12 +943,15 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
                             : null;
                           const itemSlotMelded = Boolean(slotRestriction?.melded || (slotKey && activeMeldedSet.has(slotKey)));
                           const itemSlotLocked = Boolean(slotRestriction?.locked);
+                          const weaponRarityMeta =
+                            def.category === 'weapon' ? RARITY_META[getItemRarity(def)] : null;
                           return (
                             <button
                               key={def.id}
                               type="button"
                               data-testid={`pack-gear-${def.id}`}
                               data-slot-melded={itemSlotMelded ? 'true' : 'false'}
+                              data-rarity={weaponRarityMeta ? weaponRarityMeta.id : undefined}
                               aria-label={def.name}
                               onMouseEnter={(e) => showItemTip(def, e, isCurrentlyEquipped)}
                               onMouseMove={(e) => showItemTip(def, e, isCurrentlyEquipped)}
@@ -949,9 +976,16 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
                                         : 'bg-black/40 border-white/25 hover:border-white/85 hover:bg-white/10'
                               }`}
                               style={
-                                !itemSlotLocked && !itemSlotMelded && !isCurrentlyEquipped && pendingRingId !== def.id && def.color
-                                  ? { borderBottomWidth: '2px', borderBottomColor: def.color }
-                                  : undefined
+                                !itemSlotLocked && !itemSlotMelded && pendingRingId !== def.id && weaponRarityMeta
+                                  ? {
+                                      borderColor: weaponRarityMeta.borderColor,
+                                      backgroundColor: isCurrentlyEquipped
+                                        ? undefined
+                                        : weaponRarityMeta.bgTint,
+                                    }
+                                  : !itemSlotLocked && !itemSlotMelded && !isCurrentlyEquipped && pendingRingId !== def.id && def.color
+                                    ? { borderBottomWidth: '2px', borderBottomColor: def.color }
+                                    : undefined
                               }
                             >
                               <img
@@ -993,13 +1027,31 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
                       </div>
                     )}
                   </div>
+
+                  <div
+                    data-testid="gear-gold-footer"
+                    className="mt-2 shrink-0 flex items-baseline justify-between border-t border-white/20 bg-black/30 px-2.5 py-1.5"
+                  >
+                    <span
+                      data-testid="gear-gold-label"
+                      className="kf-tall text-[26px] leading-none tracking-[0.08em] text-[#cbd5e1] uppercase"
+                    >
+                      GOLD
+                    </span>
+                    <span
+                      data-testid="gear-gold-amount"
+                      className="kf-tall text-[26px] leading-none text-[#f8fafc] kf-text-shadow tabular-nums"
+                    >
+                      {hud.gold}G
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
           )}
 
           {/* =============================================================== */}
-          {/* TAB 2: ITEMS (Classic Vertical Row List — USE + BIND for [R])   */}
+          {/* TAB 2: ITEMS (Classic Vertical Row List — USE + BIND for [E])   */}
           {/* =============================================================== */}
           {tab === 'items' && (
             <div className="flex h-full flex-col overflow-hidden">
@@ -1049,11 +1101,6 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
                               >
                                 x{entry.quantity}
                               </span>
-                              {isBound && (
-                                <span className="kf-pixel text-[12px] uppercase px-1.5 py-0.5 bg-[#143322] border border-[#4ade80]/75 text-[#86efac]">
-                                  [R] BOUND
-                                </span>
-                              )}
                             </div>
                           </div>
                         </div>
@@ -1068,18 +1115,28 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
                           </button>
                           <button
                             type="button"
+                            data-testid={`item-bind-${def.id}`}
                             onClick={() => onBindQuickItem(isBound ? null : def.id)}
                             className={`kf-btn kf-tall px-3.5 py-1 text-[22px] leading-none uppercase cursor-pointer ${
                               isBound ? 'kf-btn-active' : ''
                             }`}
                           >
-                            {isBound ? 'BOUND' : 'BIND'}
+                            {isBound ? `BOUND [${bindKeyLabel}]` : `BIND [${bindKeyLabel}]`}
                           </button>
                         </div>
                       </div>
                     );
                   })
                 )}
+              </div>
+              <div
+                data-testid="items-bind-guide-footer"
+                className="mt-2.5 shrink-0 border-t border-white/20 bg-black/35 px-3 py-2 flex items-center justify-between gap-2"
+              >
+                <span className="kf-pixel text-[15px] leading-snug text-[#cbd5e1] uppercase">
+                  CLICK <strong className="text-[#f8fafc]">BIND [{bindKeyLabel}]</strong> TO ASSIGN AN ITEM — PRESS{' '}
+                  <strong className="text-[#86efac]">[{bindKeyLabel}]</strong> IN-GAME TO USE IT
+                </span>
               </div>
             </div>
           )}
@@ -1129,7 +1186,7 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
                 onMouseLeave={() => setStatTip(null)}
                 className="mb-3 flex flex-wrap items-center gap-2 border border-white/20 bg-black/30 px-3 py-1.5 cursor-help"
               >
-                <span className="kf-tall text-[25px] text-[#93c5fd] mr-1">CIRCLES</span>
+                <span className="kf-tall text-[25px] text-[#93c5fd] mr-1">SPELL TIERS</span>
                 {ALL_SPELL_CIRCLES.map((c) => {
                   const mx = hud.maxSpellSlots[c] ?? 0;
                   if (mx <= 0) return null;
@@ -1137,13 +1194,13 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
                   return (
                     <span
                       key={c}
-                      className={`kf-tall border px-2.5 py-0.5 text-[24px] leading-none ${
+                      className={`kf-tall border px-2.5 py-0.5 text-[24px] leading-none tabular-nums ${
                         cur > 0
                           ? 'border-[#93c5fd]/50 bg-[#1c2b48]/65 text-[#eef6ff]'
                           : 'border-white/15 bg-black/40 text-[#94a3b8]'
                       }`}
                     >
-                      {CIRCLE_ROMAN[c]}: {cur}/{mx}
+                      T{c}: {cur}/{mx}
                     </span>
                   );
                 })}
@@ -1184,7 +1241,7 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
                             </div>
                           </div>
                           <div className="kf-tall text-[24px] text-[#cbd5e1] shrink-0 flex items-center gap-3">
-                            <span>C-{CIRCLE_ROMAN[sp.circle]} ({slotsLeft}/{maxSlots})</span>
+                            <span>TIER {sp.circle} ({slotsLeft}/{maxSlots})</span>
                             <span className={failPct <= 15 ? 'text-[#86efac]' : failPct <= 40 ? 'text-[#fde047]' : 'text-[#f87171]'}>
                               {failPct}%
                             </span>
@@ -1203,7 +1260,7 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
                               isBound ? 'kf-btn-active' : ''
                             }`}
                           >
-                            {isBound ? 'BOUND' : 'BIND'}
+                            {isBound ? `BOUND [${bindKeyLabel}]` : `BIND [${bindKeyLabel}]`}
                           </button>
                         </div>
                       );
@@ -1244,7 +1301,7 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
                             </div>
                           </div>
                           <span className="kf-tall text-[24px] text-[#cbd5e1] shrink-0">
-                            C-{CIRCLE_ROMAN[sp.circle]} · MEM {sp.level}
+                            TIER {sp.circle} · MEM {sp.level}
                           </span>
                           <button
                             type="button"
@@ -1266,69 +1323,90 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
           )}
 
           {/* =============================================================== */}
-          {/* TAB 4: SKILLS                                                   */}
+          {/* TAB 4: SKILLS (Clean icon-free 3-column ledger, cap 99, + train)*/}
           {/* =============================================================== */}
           {tab === 'skills' && (
-            <div className="flex h-full flex-col overflow-hidden">
-              <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2 border-b border-white/20 pb-1.5">
+            <div className="flex h-full flex-col overflow-hidden" data-testid="skills-tab-panel">
+              <div className="mb-4 flex items-baseline justify-between gap-2 border-b border-white/20 pb-2">
                 <span className="kf-tall text-[31px] leading-none tracking-[0.08em] text-[#f4f7fa]">
                   SKILLS
                 </span>
-                <span className="kf-tall text-[24px] text-[#cbd5e1]">
-                  - OFF · + TRAIN · * FOCUS
+                <span className="kf-tall text-[22px] leading-none tracking-[0.06em] text-[#86efac]">
+                  + TRAINING
                 </span>
               </div>
-              <div className="flex-1 overflow-y-auto space-y-4 pr-1">
-                {SKILL_CATEGORIES.map((category) => (
-                  <section key={category.id} data-testid={`skill-category-${category.id}`}>
-                    <div
-                      className="kf-tall mb-1.5 border-b border-white/20 pb-0.5 text-[24px] leading-none tracking-[0.08em] uppercase"
-                      style={{ color: category.color }}
-                    >
-                      {category.label}
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-                      {category.skills.map((skillId) => {
-                        const spec = SKILL_SPECS[skillId];
-                        const st = hud.skills[skillId];
-                        const mode = st?.mode ?? 'off';
-                        const lvl = (st?.level ?? 0).toFixed(1);
-                        const modeBadge = mode === 'focus' ? '*' : mode === 'train' ? '+' : '-';
-                        return (
-                          <button
-                            key={spec.id}
-                            type="button"
-                            onMouseEnter={(e) => showSkillTip(spec.id, e)}
-                            onMouseMove={(e) => showSkillTip(spec.id, e)}
-                            onMouseLeave={() => setStatTip(null)}
-                            onClick={() => onCycleSkillMode(spec.id)}
-                            className={`flex items-center justify-between px-3 py-2 text-left cursor-pointer ${
-                              mode !== 'off' ? 'kf-row-selected' : 'kf-row bg-black/25'
-                            }`}
-                          >
-                            <span className="kf-tall text-[26px] leading-none uppercase truncate">
+              <div className="flex-1 overflow-y-auto pr-1">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-x-7 gap-y-5 items-start">
+                  {SKILL_CATEGORIES.map((category) => (
+                    <section key={category.id} data-testid={`skill-category-${category.id}`}>
+                      <div
+                        className="kf-tall mb-1.5 border-b border-white/20 pb-1 text-[23px] leading-none tracking-[0.08em] uppercase"
+                        style={{ color: category.color }}
+                      >
+                        {category.label}
+                      </div>
+                      <div className="divide-y divide-white/10 border-b border-white/10">
+                        {category.skills.map((skillId) => {
+                          const spec = SKILL_SPECS[skillId];
+                          const st = hud.skills[skillId];
+                          const isTraining = st?.mode === 'train';
+                          const intLvl = Math.floor(st?.level ?? 0);
+                          return (
+                            <button
+                              key={spec.id}
+                              type="button"
+                              data-testid={`skill-tile-${spec.id}`}
+                              data-mode={isTraining ? 'train' : 'off'}
+                              onMouseEnter={(e) => showSkillTip(spec.id, e)}
+                              onMouseMove={(e) => showSkillTip(spec.id, e)}
+                              onMouseLeave={() => setStatTip(null)}
+                              onClick={(e) => {
+                                onCycleSkillMode(spec.id);
+                                showSkillTip(spec.id, e, isTraining ? 'off' : 'train');
+                              }}
+                              className={`w-full flex items-center justify-between gap-2 px-2.5 py-2.5 text-left cursor-pointer transition-colors ${
+                                isTraining
+                                  ? 'bg-[#16271e]/75 hover:bg-[#1c3327]/90'
+                                  : 'bg-transparent hover:bg-white/[0.06]'
+                              }`}
+                            >
+                              <span className="flex items-center gap-2 min-w-0">
+                                <span
+                                  data-testid={`skill-train-mark-${spec.id}`}
+                                  aria-hidden={!isTraining}
+                                  className={`kf-tall w-4 shrink-0 text-center text-[25px] leading-none ${
+                                    isTraining ? 'text-[#86efac]' : 'text-transparent'
+                                  }`}
+                                >
+                                  {isTraining ? '+' : ''}
+                                </span>
+                                <span
+                                  className={`kf-tall truncate text-[25px] leading-none tracking-[0.04em] uppercase ${
+                                    isTraining ? 'text-[#f8fafc]' : 'text-[#cbd5e1]'
+                                  }`}
+                                >
+                                  {spec.name}
+                                </span>
+                              </span>
                               <span
-                                className={
-                                  mode === 'focus'
-                                    ? 'text-[#f8fafc]'
-                                    : mode === 'train'
-                                      ? 'text-[#86efac]'
-                                      : 'text-[#64748b]'
-                                }
+                                data-testid={`skill-level-${spec.id}`}
+                                className={`kf-tall shrink-0 text-[25px] leading-none tabular-nums ${
+                                  isTraining
+                                    ? 'text-[#facc15]'
+                                    : intLvl > 0
+                                      ? 'text-[#e2e8f0]'
+                                      : 'text-[#7c8b9e]'
+                                }`}
                               >
-                                {modeBadge}
-                              </span>{' '}
-                              {spec.name}
-                            </span>
-                            <span className="kf-tall text-[26px] leading-none tabular-nums text-[#e2e8f0]">
-                              {lvl}/{MAX_SKILL_LEVEL}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
-                ))}
+                                {intLvl}/{MAX_SKILL_LEVEL}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  ))}
+                </div>
               </div>
             </div>
           )}
@@ -1517,6 +1595,10 @@ export const InventoryDrawer: React.FC<InventoryDrawerProps> = ({
           {tab === 'system' && (
             <SystemPanel
               hud={hud}
+              keyBindings={keyBindings}
+              onRebindControl={onRebindControl}
+              onResetKeyBindings={onResetKeyBindings}
+              onRebindingChange={onRebindingChange}
               onToggleMute={onToggleMute}
               onSetMasterVolume={onSetMasterVolume}
               onSetMusicVolume={onSetMusicVolume}

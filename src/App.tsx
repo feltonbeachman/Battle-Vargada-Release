@@ -13,6 +13,14 @@ import { TownBuildingModal } from './components/TownBuildingModal';
 import { TownNoticeModal } from './components/TownNoticeModal';
 import { createInitialSkills } from './game/content';
 import { ALL_BIOMES, ALL_SKYBOXES } from './game/dungeon';
+import {
+  loadKeyBindings,
+  rebindControlAction,
+  resetKeyBindings,
+  saveKeyBindings,
+  type ControlActionId,
+  type KeyBindings,
+} from './game/keybindings';
 import { generateOpeningLetter } from './game/lore';
 import { MarbleHallEngine, type AutomapSnapshot } from './game/scene';
 import { createInitialRpState } from './game/simulation';
@@ -418,6 +426,7 @@ export function App() {
     phase: initialParams.current.phase,
   });
   const [automap, setAutomap] = useState<AutomapSnapshot | null>(null);
+  const [keyBindings, setKeyBindings] = useState<KeyBindings>(() => loadKeyBindings());
   // Hero paper-doll appearance is permanent for the run (derived deterministically from worldSeed)
   const permanentAppearanceSeed = hud.worldSeed || 1996;
 
@@ -493,6 +502,7 @@ export function App() {
       previewShieldId,
     );
     engineRef.current = engine;
+    engine.setKeyBindings(loadKeyBindings());
     if (phase === 'playing') {
       setAutomap(engine.getAutomapSnapshot());
     }
@@ -501,6 +511,25 @@ export function App() {
       engine.dispose();
       engineRef.current = null;
     };
+  }, []);
+
+  const handleRebindControl = useCallback((action: ControlActionId, newCode: string) => {
+    setKeyBindings((prev) => {
+      const next = rebindControlAction(prev, action, newCode);
+      saveKeyBindings(next);
+      engineRef.current?.setKeyBindings(next);
+      return next;
+    });
+  }, []);
+
+  const handleResetKeyBindings = useCallback(() => {
+    const defaults = resetKeyBindings();
+    setKeyBindings(defaults);
+    engineRef.current?.setKeyBindings(defaults);
+  }, []);
+
+  const handleRebindingChange = useCallback((active: boolean) => {
+    engineRef.current?.setRebindingActive(active);
   }, []);
 
   const handleStart = useCallback(() => {
@@ -909,6 +938,7 @@ export function App() {
         <GameHud
           hud={hud}
           automap={automap}
+          keyBindings={keyBindings}
           onToggleMap={handleToggleMap}
           onToggleInventory={handleToggleInventory}
         />
@@ -1072,6 +1102,10 @@ export function App() {
             onSetMasterVolume={handleSetMasterVolume}
             onSetMusicVolume={handleSetMusicVolume}
             onSetSfxVolume={handleSetSfxVolume}
+            keyBindings={keyBindings}
+            onRebindControl={handleRebindControl}
+            onResetKeyBindings={handleResetKeyBindings}
+            onRebindingChange={handleRebindingChange}
             onSaveAndQuit={handleReturnTitle}
             onClose={handleCloseDrawers}
           />
@@ -1082,6 +1116,10 @@ export function App() {
       {hud.phase !== 'playing' && hud.optionsOpen && (
         <OptionsManualModal
           hud={hud}
+          keyBindings={keyBindings}
+          onRebindControl={handleRebindControl}
+          onResetKeyBindings={handleResetKeyBindings}
+          onRebindingChange={handleRebindingChange}
           onToggleMute={handleToggleMute}
           onSetMasterVolume={handleSetMasterVolume}
           onSetMusicVolume={handleSetMusicVolume}

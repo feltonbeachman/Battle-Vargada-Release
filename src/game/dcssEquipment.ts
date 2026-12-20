@@ -18,7 +18,7 @@ export const WEAPON_BRAND_META: Record<WeaponBrand, BrandMeta> = {
   heavy: { id: 'heavy', label: 'HEAVY', color: '#f59e0b', summary: '+55% crushing damage at slower swing cadence' },
   spectral: { id: 'spectral', label: 'SPECTRAL', color: '#c084fc', summary: 'Echoes a spectral follow-up strike (+30% dmg)' },
   vampirism: { id: 'vampirism', label: 'VAMPIRISM', color: '#f43f5e', summary: 'Heals 22% of living damage dealt on hit' },
-  pain: { id: 'pain', label: 'PAIN', color: '#9333ea', summary: 'Adds Necromancy-scaled shadow bonus dmg' },
+  pain: { id: 'pain', label: 'PAIN', color: '#9333ea', summary: 'Adds Necro-scaled shadow bonus dmg' },
   antimagic: { id: 'antimagic', label: 'ANTIMAGIC', color: '#60a5fa', summary: 'Disrupts & silences enemy spellcasters on hit' },
   distortion: { id: 'distortion', label: 'DISTORTION', color: '#e879f9', summary: 'Warps foes with spatial dmg & random blink' },
   holyWrath: { id: 'holyWrath', label: 'HOLY WRATH', color: '#facc15', summary: '+60% radiant dmg vs undead & demons' },
@@ -279,7 +279,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   rapierOfSpeed: {
     id: 'rapierOfSpeed',
-    name: 'Rapier of Speed',
+    name: 'Swift Rapier',
     shortLabel: 'SpdRapier',
     category: 'weapon',
     rarity: 'rare',
@@ -299,7 +299,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   quickBladeOfElec: {
     id: 'quickBladeOfElec',
-    name: 'Quick Blade of Electrocution',
+    name: 'Spark Dirk',
     shortLabel: 'ElecQBl',
     category: 'weapon',
     rarity: 'epic',
@@ -320,7 +320,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   shortSwordDistortion: {
     id: 'shortSwordDistortion',
-    name: 'Short Sword of Distortion',
+    name: 'Warp Sword',
     shortLabel: 'DistSwd',
     category: 'weapon',
     rarity: 'rare',
@@ -340,7 +340,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   krisOfPain: {
     id: 'krisOfPain',
-    name: 'Wavy Kris of Pain',
+    name: 'Pain Kris',
     shortLabel: 'PainKris',
     category: 'weapon',
     rarity: 'rare',
@@ -356,13 +356,13 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
     dexBonus: 4,
     intBonus: 3,
     color: '#a855f7',
-    description: 'SHORT BLADE [PAIN]: Channels Necromancy into every swift thrust (+Necro bonus dmg).',
+    description: 'SHORT BLADE [PAIN]: Channels Necro into every swift thrust (+Necro bonus dmg).',
   },
 
   // --- LONG BLADES (Melee) ---
   falchion: {
     id: 'falchion',
-    name: 'Iron Falchion',
+    name: 'Falchion',
     shortLabel: 'Falchion',
     category: 'weapon',
     rarity: 'common',
@@ -380,7 +380,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   scimitarFreezing: {
     id: 'scimitarFreezing',
-    name: 'Scimitar of Freezing',
+    name: 'Frost Scimitar',
     shortLabel: 'FrzScim',
     category: 'weapon',
     rarity: 'uncommon',
@@ -399,7 +399,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   demonBladeDraining: {
     id: 'demonBladeDraining',
-    name: 'Demon Blade of Draining',
+    name: 'Drain Blade',
     shortLabel: 'DemBlade',
     category: 'weapon',
     rarity: 'rare',
@@ -418,7 +418,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   eudemonBlade: {
     id: 'eudemonBlade',
-    name: 'Eudemon Blade of Holy Wrath',
+    name: 'Holy Blade',
     shortLabel: 'Eudemon',
     category: 'weapon',
     rarity: 'epic',
@@ -440,7 +440,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   doubleSwordVamp: {
     id: 'doubleSwordVamp',
-    name: 'Double Sword of Vampirism',
+    name: 'Leech Twinblade',
     shortLabel: 'VampDbl',
     category: 'weapon',
     rarity: 'rare',
@@ -459,7 +459,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   tripleSwordHeavy: {
     id: 'tripleSwordHeavy',
-    name: 'Triple Sword of Heavy',
+    name: 'Heavy Greatsword',
     shortLabel: 'TrplSwd',
     category: 'weapon',
     rarity: 'epic',
@@ -504,7 +504,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   broadAxeFreezing: {
     id: 'broadAxeFreezing',
-    name: 'Broad Axe of Freezing',
+    name: 'Frost Broadaxe',
     shortLabel: 'FrzBrdAx',
     category: 'weapon',
     rarity: 'rare',
@@ -525,7 +525,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   battleaxeVampiric: {
     id: 'battleaxeVampiric',
-    name: 'Battleaxe of Vampirism',
+    name: 'Leech Battleaxe',
     shortLabel: 'VampBtlAx',
     category: 'weapon',
     rarity: 'rare',
@@ -547,7 +547,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   executionerAxeAntimagic: {
     id: 'executionerAxeAntimagic',
-    name: "Executioner's Axe of Antimagic",
+    name: 'Null Greataxe',
     shortLabel: 'AntiExAx',
     category: 'weapon',
     rarity: 'epic',
@@ -571,7 +571,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   executionerAxeFlaming: {
     id: 'executionerAxeFlaming',
-    name: "Executioner's Axe of Flaming",
+    name: 'Flame Greataxe',
     shortLabel: 'FlmExAx',
     category: 'weapon',
     rarity: 'epic',
@@ -596,7 +596,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   // --- MACES & FLAILS (Melee, high Armour Pierce & Stun) ---
   whipLeather: {
     id: 'whipLeather',
-    name: 'Braided Whip',
+    name: 'Whip',
     shortLabel: 'Whip',
     category: 'weapon',
     rarity: 'common',
@@ -616,7 +616,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   demonWhipElec: {
     id: 'demonWhipElec',
-    name: 'Demon Whip of Electrocution',
+    name: 'Spark Whip',
     shortLabel: 'DemWhip',
     category: 'weapon',
     rarity: 'rare',
@@ -638,7 +638,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   sacredScourge: {
     id: 'sacredScourge',
-    name: 'Sacred Scourge of Holy Wrath',
+    name: 'Sun Scourge',
     shortLabel: 'ScrScrg',
     category: 'weapon',
     rarity: 'epic',
@@ -662,7 +662,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   eveningstarSpectral: {
     id: 'eveningstarSpectral',
-    name: 'Eveningstar of Spectral',
+    name: 'Shade Mace',
     shortLabel: 'SpecEvStr',
     category: 'weapon',
     rarity: 'epic',
@@ -684,7 +684,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   greatMaceHeavy: {
     id: 'greatMaceHeavy',
-    name: 'Great Mace of Heavy',
+    name: 'Heavy Maul',
     shortLabel: 'GrtMace',
     category: 'weapon',
     rarity: 'rare',
@@ -706,7 +706,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   giantSpikedClub: {
     id: 'giantSpikedClub',
-    name: 'Giant Spiked Club of Chaos',
+    name: 'Chaos Club',
     shortLabel: 'GntClub',
     category: 'weapon',
     rarity: 'epic',
@@ -731,7 +731,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   // --- POLEARMS (Melee, Longest Reach) ---
   demonTridentPain: {
     id: 'demonTridentPain',
-    name: 'Demon Trident of Pain',
+    name: 'Pain Trident',
     shortLabel: 'DemTrid',
     category: 'weapon',
     rarity: 'rare',
@@ -749,11 +749,11 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
     dexBonus: 3,
     intBonus: 3,
     color: '#a855f7',
-    description: 'POLEARM (1H) [PAIN]: Premier one-handed trident pulsing with Necromancy-scaled pain.',
+    description: 'POLEARM (1H) [PAIN]: Premier one-handed trident pulsing with Necro-scaled pain.',
   },
   trishulaHoly: {
     id: 'trishulaHoly',
-    name: 'Trishula of Holy Wrath',
+    name: 'Sun Trident',
     shortLabel: 'Trishula',
     category: 'weapon',
     rarity: 'epic',
@@ -777,7 +777,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   bardicheHeavy: {
     id: 'bardicheHeavy',
-    name: 'Bardiche of Flaming',
+    name: 'Flame Bardiche',
     shortLabel: 'Bardiche',
     category: 'weapon',
     rarity: 'epic',
@@ -801,7 +801,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   halberdSpectral: {
     id: 'halberdSpectral',
-    name: 'Halberd of Spectral',
+    name: 'Shade Halberd',
     shortLabel: 'SpecHalb',
     category: 'weapon',
     rarity: 'rare',
@@ -825,7 +825,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   // --- STAVES (Melee Lajatangs & ALL DCSS Magical Enhancer Staves) ---
   lajatangOfSpeed: {
     id: 'lajatangOfSpeed',
-    name: 'Lajatang of Speed',
+    name: 'Swift Staff',
     shortLabel: 'Lajatang',
     category: 'weapon',
     rarity: 'rare',
@@ -846,7 +846,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   staffOfAir: {
     id: 'staffOfAir',
-    name: 'Staff of Air',
+    name: 'Air Staff',
     shortLabel: 'AirStaff',
     category: 'weapon',
     rarity: 'uncommon',
@@ -867,7 +867,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   staffOfEarth: {
     id: 'staffOfEarth',
-    name: 'Staff of Earth',
+    name: 'Earth Staff',
     shortLabel: 'ErthStf',
     category: 'weapon',
     rarity: 'uncommon',
@@ -887,7 +887,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   staffOfAlchemy: {
     id: 'staffOfAlchemy',
-    name: 'Staff of Alchemy',
+    name: 'Venom Staff',
     shortLabel: 'AlchStf',
     category: 'weapon',
     rarity: 'uncommon',
@@ -907,7 +907,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   staffOfSummoning: {
     id: 'staffOfSummoning',
-    name: 'Staff of Summoning',
+    name: 'Ward Staff',
     shortLabel: 'SummStf',
     category: 'weapon',
     rarity: 'uncommon',
@@ -928,7 +928,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   staffOfWizardry: {
     id: 'staffOfWizardry',
-    name: 'Staff of Wizardry',
+    name: 'Spell Staff',
     shortLabel: 'WizStaff',
     category: 'weapon',
     rarity: 'rare',
@@ -948,7 +948,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   staffOfPower: {
     id: 'staffOfPower',
-    name: 'Staff of Power',
+    name: 'Power Staff',
     shortLabel: 'PwrStaff',
     category: 'weapon',
     rarity: 'rare',
@@ -970,7 +970,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   // --- RANGED WEAPONS (Sling, Hand Cannon, Orcbow, Branded Bows & Triple Crossbow) ---
   huntingSling: {
     id: 'huntingSling',
-    name: 'Hunting Sling',
+    name: 'Sling',
     shortLabel: 'Sling',
     category: 'weapon',
     rarity: 'common',
@@ -991,7 +991,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   handCannonAcid: {
     id: 'handCannonAcid',
-    name: 'Hand Cannon of Acid',
+    name: 'Acid Culverin',
     shortLabel: 'HandCan',
     category: 'weapon',
     rarity: 'rare',
@@ -1014,7 +1014,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   orcbowFlaming: {
     id: 'orcbowFlaming',
-    name: 'Orcbow of Flaming',
+    name: 'Ember Bow',
     shortLabel: 'Orcbow',
     category: 'weapon',
     rarity: 'uncommon',
@@ -1038,7 +1038,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   longbowPenetration: {
     id: 'longbowPenetration',
-    name: 'Longbow of Penetration',
+    name: 'Pierce Bow',
     shortLabel: 'PenLngBw',
     category: 'weapon',
     rarity: 'rare',
@@ -1062,7 +1062,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   arbalestHeavy: {
     id: 'arbalestHeavy',
-    name: 'Arbalest of Heavy',
+    name: 'Heavy Crossbow',
     shortLabel: 'HvyArb',
     category: 'weapon',
     rarity: 'rare',
@@ -1087,7 +1087,7 @@ export const DCSS_MELEE_AND_RANGED_WEAPONS: Record<string, ItemDef> = {
   },
   tripleCrossbowSpeed: {
     id: 'tripleCrossbowSpeed',
-    name: 'Triple Crossbow of Speed',
+    name: 'Swift Crossbow',
     shortLabel: 'TrplXbow',
     category: 'weapon',
     rarity: 'epic',
@@ -1118,7 +1118,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   // --- BASE & EGO BODY ARMOURS + ALL 10 DCSS DRAGON SCALES ---
   ringMailPosEnergy: {
     id: 'ringMailPosEnergy',
-    name: 'Ring Mail of Positive Energy',
+    name: 'Soul Mail',
     shortLabel: 'RingMail',
     category: 'armour',
     armourSlot: 'body',
@@ -1134,7 +1134,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   scaleMailFire: {
     id: 'scaleMailFire',
-    name: 'Scale Mail of Fire Resistance',
+    name: 'Fire Mail',
     shortLabel: 'ScaleMl',
     category: 'armour',
     armourSlot: 'body',
@@ -1150,7 +1150,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   crystalPlateWill: {
     id: 'crystalPlateWill',
-    name: 'Crystal Plate Armor of Willpower',
+    name: 'Will Plate',
     shortLabel: 'CrysPlt',
     category: 'armour',
     armourSlot: 'body',
@@ -1168,7 +1168,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   steamDragonScales: {
     id: 'steamDragonScales',
-    name: 'Steam Dragon Scales',
+    name: 'Steam Scales',
     shortLabel: 'SteamDrg',
     category: 'armour',
     armourSlot: 'body',
@@ -1183,7 +1183,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   acidDragonScales: {
     id: 'acidDragonScales',
-    name: 'Acid Dragon Scales',
+    name: 'Acid Scales',
     shortLabel: 'AcidDrg',
     category: 'armour',
     armourSlot: 'body',
@@ -1201,7 +1201,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   quicksilverDragonScales: {
     id: 'quicksilverDragonScales',
-    name: 'Quicksilver Dragon Scales',
+    name: 'Silver Scales',
     shortLabel: 'QksilvDrg',
     category: 'armour',
     armourSlot: 'body',
@@ -1217,7 +1217,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   swampDragonScales: {
     id: 'swampDragonScales',
-    name: 'Swamp Dragon Scales',
+    name: 'Swamp Scales',
     shortLabel: 'SwmpDrg',
     category: 'armour',
     armourSlot: 'body',
@@ -1234,7 +1234,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   fireDragonScales: {
     id: 'fireDragonScales',
-    name: 'Fire Dragon Scales',
+    name: 'Fire Scales',
     shortLabel: 'FireDrg',
     category: 'armour',
     armourSlot: 'body',
@@ -1252,7 +1252,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   iceDragonScales: {
     id: 'iceDragonScales',
-    name: 'Ice Dragon Scales',
+    name: 'Ice Scales',
     shortLabel: 'IceDrg',
     category: 'armour',
     armourSlot: 'body',
@@ -1270,7 +1270,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   pearlDragonScales: {
     id: 'pearlDragonScales',
-    name: 'Pearl Dragon Scales',
+    name: 'Pearl Scales',
     shortLabel: 'PearlDrg',
     category: 'armour',
     armourSlot: 'body',
@@ -1289,7 +1289,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   stormDragonScales: {
     id: 'stormDragonScales',
-    name: 'Storm Dragon Scales',
+    name: 'Storm Scales',
     shortLabel: 'StrmDrg',
     category: 'armour',
     armourSlot: 'body',
@@ -1308,7 +1308,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   // --- EGO SHIELDS ---
   kiteShieldReflection: {
     id: 'kiteShieldReflection',
-    name: 'Kite Shield of Reflection',
+    name: 'Mirror Kite',
     shortLabel: 'ReflKite',
     category: 'armour',
     armourSlot: 'shield',
@@ -1323,7 +1323,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   kiteShieldResistance: {
     id: 'kiteShieldResistance',
-    name: 'Kite Shield of Resistance',
+    name: 'Ward Kite',
     shortLabel: 'ResKite',
     category: 'armour',
     armourSlot: 'shield',
@@ -1340,7 +1340,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   towerShieldPosEnergy: {
     id: 'towerShieldPosEnergy',
-    name: 'Tower Shield of Positive Energy',
+    name: 'Soul Tower',
     shortLabel: 'HolyTwr',
     category: 'armour',
     armourSlot: 'shield',
@@ -1360,7 +1360,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   // --- SCARVES & EGO CLOAKS ---
   scarfResistance: {
     id: 'scarfResistance',
-    name: 'Scarf of Resistance',
+    name: 'Ward Scarf',
     shortLabel: 'ResScarf',
     category: 'armour',
     armourSlot: 'cloak',
@@ -1375,7 +1375,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   scarfHarm: {
     id: 'scarfHarm',
-    name: 'Scarf of Harm',
+    name: 'Ruin Scarf',
     shortLabel: 'HarmScrf',
     category: 'armour',
     armourSlot: 'cloak',
@@ -1390,7 +1390,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   scarfShadows: {
     id: 'scarfShadows',
-    name: 'Scarf of Shadows',
+    name: 'Shade Scarf',
     shortLabel: 'ShdwScrf',
     category: 'armour',
     armourSlot: 'cloak',
@@ -1405,7 +1405,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   scarfInvisibility: {
     id: 'scarfInvisibility',
-    name: 'Scarf of Invisibility',
+    name: 'Veil Scarf',
     shortLabel: 'InvScarf',
     category: 'armour',
     armourSlot: 'cloak',
@@ -1421,7 +1421,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   cloakPreservation: {
     id: 'cloakPreservation',
-    name: 'Cloak of Preservation',
+    name: 'Acid Cloak',
     shortLabel: 'PresClk',
     category: 'armour',
     armourSlot: 'cloak',
@@ -1438,7 +1438,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   // --- EGO GLOVES, BOOTS, HELMS & LEGS ---
   glovesInfusion: {
     id: 'glovesInfusion',
-    name: 'Gloves of Infusion',
+    name: 'Mana Gloves',
     shortLabel: 'InfGlv',
     category: 'armour',
     armourSlot: 'gloves',
@@ -1453,7 +1453,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   glovesSlaying: {
     id: 'glovesSlaying',
-    name: 'Gloves of Slaying',
+    name: 'Slay Gloves',
     shortLabel: 'SlayGlv',
     category: 'armour',
     armourSlot: 'gloves',
@@ -1468,7 +1468,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   bootsRampage: {
     id: 'bootsRampage',
-    name: 'Boots of Rampage',
+    name: 'Charge Boots',
     shortLabel: 'RampBts',
     category: 'armour',
     armourSlot: 'boots',
@@ -1483,7 +1483,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   bootsFlying: {
     id: 'bootsFlying',
-    name: 'Boots of Flying',
+    name: 'Air Boots',
     shortLabel: 'FlyBoots',
     category: 'armour',
     armourSlot: 'boots',
@@ -1498,7 +1498,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   hatPondering: {
     id: 'hatPondering',
-    name: 'Hat of Pondering',
+    name: 'Sage Hat',
     shortLabel: 'PondHat',
     category: 'armour',
     armourSlot: 'head',
@@ -1515,7 +1515,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   helmSeeInvisible: {
     id: 'helmSeeInvisible',
-    name: 'Helmet of See Invisible',
+    name: 'Sight Helm',
     shortLabel: 'sInvHelm',
     category: 'armour',
     armourSlot: 'head',
@@ -1531,7 +1531,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   crystalGreaves: {
     id: 'crystalGreaves',
-    name: 'Crystal Plate Greaves',
+    name: 'Glass Greaves',
     shortLabel: 'CrysGrv',
     category: 'armour',
     armourSlot: 'legs',
@@ -1548,7 +1548,7 @@ export const DCSS_ARMOUR_CATALOG: Record<string, ItemDef> = {
   },
   stormDragonGreaves: {
     id: 'stormDragonGreaves',
-    name: 'Storm Dragon Greaves',
+    name: 'Storm Greaves',
     shortLabel: 'StrmGrv',
     category: 'armour',
     armourSlot: 'legs',
@@ -1569,7 +1569,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   // --- NECKLACES / AMULETS (10 DCSS Base Amulets) ---
   amuletAcrobat: {
     id: 'amuletAcrobat',
-    name: 'Amulet of the Acrobat',
+    name: 'Agile Amulet',
     shortLabel: 'Acrobat',
     category: 'amulet',
     rarity: 'uncommon',
@@ -1581,7 +1581,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   amuletFaith: {
     id: 'amuletFaith',
-    name: 'Amulet of Faith',
+    name: 'Faith Amulet',
     shortLabel: 'FaithAml',
     category: 'amulet',
     rarity: 'uncommon',
@@ -1592,7 +1592,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   amuletGuardianSpirit: {
     id: 'amuletGuardianSpirit',
-    name: 'Amulet of Guardian Spirit',
+    name: 'Spirit Amulet',
     shortLabel: 'GuardSpr',
     category: 'amulet',
     rarity: 'rare',
@@ -1604,7 +1604,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   amuletMagicRegen: {
     id: 'amuletMagicRegen',
-    name: 'Amulet of Magic Regeneration',
+    name: 'Mana Amulet',
     shortLabel: 'MagRegen',
     category: 'amulet',
     rarity: 'rare',
@@ -1616,7 +1616,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   amuletReflection: {
     id: 'amuletReflection',
-    name: 'Amulet of Reflection',
+    name: 'Mirror Amulet',
     shortLabel: 'ReflAml',
     category: 'amulet',
     rarity: 'rare',
@@ -1627,7 +1627,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   amuletRegeneration: {
     id: 'amuletRegeneration',
-    name: 'Amulet of Regeneration',
+    name: 'Regen Amulet',
     shortLabel: 'RegenAml',
     category: 'amulet',
     rarity: 'rare',
@@ -1638,7 +1638,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   amuletClarity: {
     id: 'amuletClarity',
-    name: 'Amulet of Clarity',
+    name: 'Mind Amulet',
     shortLabel: 'Clarity',
     category: 'amulet',
     rarity: 'rare',
@@ -1649,7 +1649,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   amuletDismissal: {
     id: 'amuletDismissal',
-    name: 'Amulet of Dismissal',
+    name: 'Banish Amulet',
     shortLabel: 'Dismiss',
     category: 'amulet',
     rarity: 'uncommon',
@@ -1661,7 +1661,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   amuletVitality: {
     id: 'amuletVitality',
-    name: 'Amulet of Vitality',
+    name: 'Life Amulet',
     shortLabel: 'VitalAml',
     category: 'amulet',
     rarity: 'uncommon',
@@ -1672,7 +1672,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   amuletWard: {
     id: 'amuletWard',
-    name: 'Amulet of Warding',
+    name: 'Ward Amulet',
     shortLabel: 'WardAml',
     category: 'amulet',
     rarity: 'uncommon',
@@ -1685,7 +1685,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   // --- DCSS RINGS (14 Additional Base Rings — wear 2 rings!) ---
   ringProtection: {
     id: 'ringProtection',
-    name: 'Ring of Protection',
+    name: 'Guard Ring',
     shortLabel: 'ProtRing',
     category: 'ring',
     rarity: 'uncommon',
@@ -1695,7 +1695,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   ringStrength: {
     id: 'ringStrength',
-    name: 'Ring of Strength',
+    name: 'Might Ring',
     shortLabel: 'StrRing',
     category: 'ring',
     rarity: 'uncommon',
@@ -1705,7 +1705,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   ringIntelligence: {
     id: 'ringIntelligence',
-    name: 'Ring of Intelligence',
+    name: 'Mind Ring',
     shortLabel: 'IntRing',
     category: 'ring',
     rarity: 'uncommon',
@@ -1715,7 +1715,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   ringDexterity: {
     id: 'ringDexterity',
-    name: 'Ring of Dexterity',
+    name: 'Swift Ring',
     shortLabel: 'DexRing',
     category: 'ring',
     rarity: 'uncommon',
@@ -1725,7 +1725,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   ringProtectionFire: {
     id: 'ringProtectionFire',
-    name: 'Ring of Protection from Fire',
+    name: 'Fire Ring',
     shortLabel: 'rF+ Ring',
     category: 'ring',
     rarity: 'uncommon',
@@ -1736,7 +1736,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   ringProtectionCold: {
     id: 'ringProtectionCold',
-    name: 'Ring of Protection from Cold',
+    name: 'Cold Ring',
     shortLabel: 'rC+ Ring',
     category: 'ring',
     rarity: 'uncommon',
@@ -1747,7 +1747,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   ringPoisonResist: {
     id: 'ringPoisonResist',
-    name: 'Ring of Poison Resistance',
+    name: 'Venom Ring',
     shortLabel: 'rPoisRng',
     category: 'ring',
     rarity: 'uncommon',
@@ -1758,7 +1758,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   ringPositiveEnergy: {
     id: 'ringPositiveEnergy',
-    name: 'Ring of Positive Energy',
+    name: 'Soul Ring',
     shortLabel: 'rN+ Ring',
     category: 'ring',
     rarity: 'uncommon',
@@ -1769,7 +1769,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   ringResistCorrosion: {
     id: 'ringResistCorrosion',
-    name: 'Ring of Resist Corrosion',
+    name: 'Acid Ring',
     shortLabel: 'rCorrRng',
     category: 'ring',
     rarity: 'uncommon',
@@ -1780,7 +1780,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   ringMagicalPower: {
     id: 'ringMagicalPower',
-    name: 'Ring of Magical Power',
+    name: 'Power Ring',
     shortLabel: 'MagPwrRng',
     category: 'ring',
     rarity: 'rare',
@@ -1792,7 +1792,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   ringFlight: {
     id: 'ringFlight',
-    name: 'Ring of Flight',
+    name: 'Wing Ring',
     shortLabel: 'FlyRing',
     category: 'ring',
     rarity: 'uncommon',
@@ -1804,7 +1804,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   ringStealth: {
     id: 'ringStealth',
-    name: 'Ring of Stealth',
+    name: 'Shade Ring',
     shortLabel: 'StlthRng',
     category: 'ring',
     rarity: 'uncommon',
@@ -1816,7 +1816,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   ringSeeInvisible: {
     id: 'ringSeeInvisible',
-    name: 'Ring of See Invisible',
+    name: 'Sight Ring',
     shortLabel: 'sInvRing',
     category: 'ring',
     rarity: 'uncommon',
@@ -1827,7 +1827,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   ringIce: {
     id: 'ringIce',
-    name: 'Ring of Ice',
+    name: 'Frost Ring',
     shortLabel: 'IceRing',
     category: 'ring',
     rarity: 'rare',
@@ -1875,7 +1875,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   talismanSerpent: {
     id: 'talismanSerpent',
-    name: 'Serpent Talisman',
+    name: 'Snake Talisman',
     shortLabel: 'SerpTal',
     category: 'talisman',
     talismanForm: 'serpent',
@@ -1897,7 +1897,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   talismanGranite: {
     id: 'talismanGranite',
-    name: 'Granite Talisman',
+    name: 'Stone Talisman',
     shortLabel: 'GranTal',
     category: 'talisman',
     talismanForm: 'granite',
@@ -1909,7 +1909,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   talismanDragon: {
     id: 'talismanDragon',
-    name: 'Dragon-Coil Talisman',
+    name: 'Wyrm Talisman',
     shortLabel: 'DrgnTal',
     category: 'talisman',
     talismanForm: 'dragon',
@@ -1933,7 +1933,7 @@ export const DCSS_JEWELLERY_AND_TALISMANS: Record<string, ItemDef> = {
   },
   talismanDeath: {
     id: 'talismanDeath',
-    name: 'Talisman of Death',
+    name: 'Death Talisman',
     shortLabel: 'DeathTal',
     category: 'talisman',
     talismanForm: 'death',

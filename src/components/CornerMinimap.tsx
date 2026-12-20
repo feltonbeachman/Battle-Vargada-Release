@@ -9,6 +9,7 @@ interface CornerMinimapProps {
   gigaCountdownSec?: number;
   gigaActive?: boolean;
   isAmbush?: boolean;
+  mapKeyLabel?: string;
   onOpenFullMap: () => void;
 }
 
@@ -65,6 +66,7 @@ export const CornerMinimap: React.FC<CornerMinimapProps> = ({
   gigaCountdownSec,
   gigaActive = false,
   isAmbush = false,
+  mapKeyLabel = 'V',
   onOpenFullMap,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -493,7 +495,7 @@ export const CornerMinimap: React.FC<CornerMinimapProps> = ({
               ? snapshot.townName
               : `D:${snapshot.depth} · ${exploredPct}%`}
         </span>
-        <span className="shrink-0 text-[#94a3b8]">[V]</span>
+        <span className="shrink-0 text-[#94a3b8]">[{mapKeyLabel}]</span>
       </div>
       {showReckonerTimer && (
         <div

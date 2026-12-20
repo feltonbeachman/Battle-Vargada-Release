@@ -11,6 +11,7 @@ import {
 } from './content';
 import type { NamedUniqueSpec } from './dcssWorldSystems';
 import { isSlotMelded } from './gearPenalties';
+import { skillToLegacy27 } from './skillScale';
 import type {
   EnemyArchetype,
   EquipSlotKey,
@@ -128,7 +129,7 @@ export function getEvocableCharges(
 
 export function rechargeEvocablesOnKill(player: PlayerState, xpValue: number): void {
   if (!player.evocableCharges) return;
-  const evoSkill = player.skills?.evocations?.level ?? 0;
+  const evoSkill = skillToLegacy27(player.skills?.evocations?.level ?? 0);
   const chargeBoost = xpValue >= 180 || evoSkill >= 12 ? 2 : 1;
   for (const entry of player.inventory) {
     const def = getItemDef(entry.itemId);

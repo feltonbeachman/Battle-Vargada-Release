@@ -48,6 +48,15 @@ import {
   getSkillAptitude,
 } from './dcssWorldSystems';
 
+import {
+  LEGACY_MAX_SKILL_LEVEL,
+  MAX_SKILL_LEVEL,
+  SKILL_SCALE_FACTOR,
+  legacy27ToSkill99,
+  skillToLegacy27,
+  skillXpForNextLevel,
+} from './skillScale';
+
 export {
   ARMOUR_EGO_META,
   BAD_MUTATION_IDS,
@@ -57,11 +66,17 @@ export {
   DCSS_NAMED_UNIQUES,
   DCSS_SPELLBOOK_POOL,
   GOOD_MUTATION_IDS,
+  LEGACY_MAX_SKILL_LEVEL,
+  MAX_SKILL_LEVEL,
   MUTATIONS,
+  SKILL_SCALE_FACTOR,
   TALISMAN_FORM_META,
   WEAPON_BRAND_META,
   getAptitudeXpMultiplier,
   getSkillAptitude,
+  legacy27ToSkill99,
+  skillToLegacy27,
+  skillXpForNextLevel,
 };
 
 export interface RarityVisualSpec {
@@ -77,49 +92,49 @@ export const RARITY_META: Record<ItemRarity, RarityVisualSpec> = {
   common: {
     id: 'common',
     label: 'COMMON',
-    color: '#e5e7eb',
-    borderColor: '#52525b',
-    bgTint: 'rgba(229, 231, 235, 0.06)',
+    color: '#ffffff',
+    borderColor: '#9ca3af',
+    bgTint: 'rgba(255, 255, 255, 0.06)',
     priceMult: 1.0,
   },
   uncommon: {
     id: 'uncommon',
     label: 'UNCOMMON',
-    color: '#4ade80',
-    borderColor: '#22c55e',
-    bgTint: 'rgba(74, 222, 128, 0.08)',
+    color: '#1eff00',
+    borderColor: '#1eff00',
+    bgTint: 'rgba(30, 255, 0, 0.10)',
     priceMult: 1.85,
   },
   rare: {
     id: 'rare',
     label: 'RARE',
-    color: '#60a5fa',
-    borderColor: '#3b82f6',
-    bgTint: 'rgba(96, 165, 250, 0.10)',
+    color: '#3399ff',
+    borderColor: '#0070dd',
+    bgTint: 'rgba(0, 112, 221, 0.16)',
     priceMult: 3.6,
   },
   epic: {
     id: 'epic',
     label: 'EPIC',
-    color: '#c084fc',
-    borderColor: '#a855f7',
-    bgTint: 'rgba(192, 132, 252, 0.12)',
+    color: '#c054ff',
+    borderColor: '#a335ee',
+    bgTint: 'rgba(163, 53, 238, 0.16)',
     priceMult: 7.5,
   },
   legendary: {
     id: 'legendary',
     label: 'LEGENDARY',
-    color: '#fb923c',
-    borderColor: '#f97316',
-    bgTint: 'rgba(251, 146, 60, 0.14)',
+    color: '#ff8000',
+    borderColor: '#ff8000',
+    bgTint: 'rgba(255, 128, 0, 0.16)',
     priceMult: 14.5,
   },
   relic: {
     id: 'relic',
     label: 'MYTHIC RELIC',
-    color: '#facc15',
-    borderColor: '#eab308',
-    bgTint: 'rgba(250, 204, 21, 0.15)',
+    color: '#e6cc80',
+    borderColor: '#e6cc80',
+    bgTint: 'rgba(230, 204, 128, 0.16)',
     priceMult: 18.0,
   },
 };
@@ -836,7 +851,7 @@ export const ENEMY_SPECS: Record<EnemyArchetype, EnemySpec> = {
   },
   ogre: {
     archetype: 'ogre',
-    name: 'TWO-HEADED OGRE',
+    name: 'HILL OGRE',
     behavior: 'brute',
     minDepth: 1,
     scale: 1.64,
@@ -1818,7 +1833,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- SHORT BLADES (DCSS: DEX-scaled, blistering attack speed + massive STAB multiplier!) ---
   quickDagger: {
     id: 'quickDagger',
-    name: 'Quick Dagger of Venom',
+    name: 'Venom Dagger',
     shortLabel: 'DAGGER',
     category: 'weapon',
     weaponClass: 'dagger',
@@ -1838,7 +1853,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   shortSword: {
     id: 'shortSword',
-    name: 'Tempered Short Sword',
+    name: 'Short Sword',
     shortLabel: 'SHRT SWD',
     category: 'weapon',
     weaponClass: 'dagger',
@@ -1858,7 +1873,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   rapier: {
     id: 'rapier',
-    name: 'Duelling Rapier',
+    name: 'Rapier',
     shortLabel: 'RAPIER',
     category: 'weapon',
     weaponClass: 'dagger',
@@ -1880,7 +1895,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   quickBlade: {
     id: 'quickBlade',
-    name: 'Fae Quick Blade',
+    name: 'Swift Dirk',
     shortLabel: 'QCK BLD',
     category: 'weapon',
     weaponClass: 'dagger',
@@ -1905,7 +1920,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- LONG BLADES (DCSS: STR/DEX balanced + automatic RIPOSTE counter-attack on dodge or block!) ---
   ironBroadsword: {
     id: 'ironBroadsword',
-    name: 'Steel Longsword',
+    name: 'Longsword',
     shortLabel: 'LONGSWD',
     category: 'weapon',
     weaponClass: 'sword',
@@ -1923,7 +1938,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   flamingScimitar: {
     id: 'flamingScimitar',
-    name: 'Scimitar of Flaming',
+    name: 'Flame Scimitar',
     shortLabel: 'FIRE SWD',
     category: 'weapon',
     weaponClass: 'sword',
@@ -1942,7 +1957,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   doubleSword: {
     id: 'doubleSword',
-    name: 'Twin-Edged Double Sword',
+    name: 'Twin Blade',
     shortLabel: 'DBL SWD',
     category: 'weapon',
     weaponClass: 'sword',
@@ -1963,7 +1978,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   freezingBlade: {
     id: 'freezingBlade',
-    name: 'Demon Blade of Freezing',
+    name: 'Frost Blade',
     shortLabel: 'ICE SWD',
     category: 'weapon',
     weaponClass: 'sword',
@@ -1982,7 +1997,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   claymore: {
     id: 'claymore',
-    name: 'Highland Claymore',
+    name: 'Claymore',
     shortLabel: 'CLAYMORE',
     category: 'weapon',
     weaponClass: 'sword',
@@ -2006,7 +2021,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- AXES (DCSS: Full 360° Cleave hitting EVERY adjacent enemy — shines vs swarms!) ---
   warAxe: {
     id: 'warAxe',
-    name: 'War Axe of Cleaving',
+    name: 'War Axe',
     shortLabel: 'WAR AXE',
     category: 'weapon',
     weaponClass: 'axe',
@@ -2025,7 +2040,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   broadAxe: {
     id: 'broadAxe',
-    name: 'Tempered Broad Axe',
+    name: 'Broad Axe',
     shortLabel: 'BRD AXE',
     category: 'weapon',
     weaponClass: 'axe',
@@ -2045,7 +2060,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   venomBattleaxe: {
     id: 'venomBattleaxe',
-    name: 'Battleaxe of Venom',
+    name: 'Venom Battleaxe',
     shortLabel: 'VNM AXE',
     category: 'weapon',
     weaponClass: 'axe',
@@ -2065,7 +2080,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   stormExecutioner: {
     id: 'stormExecutioner',
-    name: 'Executioner Axe of Shock',
+    name: 'Storm Greataxe',
     shortLabel: 'SHK AXE',
     category: 'weapon',
     weaponClass: 'axe',
@@ -2087,7 +2102,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- MACES & FLAILS (DCSS: 35–45% Armour-Crush, bonus vs armoured/undead, highest Stagger & Stun!) ---
   flangedMace: {
     id: 'flangedMace',
-    name: 'Iron Flanged Mace',
+    name: 'Iron Mace',
     shortLabel: 'MACE',
     category: 'weapon',
     weaponClass: 'club',
@@ -2108,7 +2123,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   spikedClub: {
     id: 'spikedClub',
-    name: 'Spiked Greatclub',
+    name: 'Spiked Club',
     shortLabel: 'GRTCLUB',
     category: 'weapon',
     weaponClass: 'club',
@@ -2129,7 +2144,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   shockMorningstar: {
     id: 'shockMorningstar',
-    name: 'Morningstar of Shock',
+    name: 'Shock Flail',
     shortLabel: 'SHK MACE',
     category: 'weapon',
     weaponClass: 'club',
@@ -2149,7 +2164,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   direFlail: {
     id: 'direFlail',
-    name: 'Iron Dire Flail',
+    name: 'Heavy Flail',
     shortLabel: 'DR FLAIL',
     category: 'weapon',
     weaponClass: 'club',
@@ -2171,7 +2186,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   drainingEveningstar: {
     id: 'drainingEveningstar',
-    name: 'Eveningstar of Draining',
+    name: 'Drain Mace',
     shortLabel: 'DRN STAR',
     category: 'weapon',
     weaponClass: 'club',
@@ -2193,7 +2208,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- POLEARMS (DCSS: Extended 4.3–4.9m Reach + +22% Anti-Charge bonus against closing foes!) ---
   barbedTrident: {
     id: 'barbedTrident',
-    name: 'Barbed Steel Trident',
+    name: 'Barbed Trident',
     shortLabel: 'TRIDENT',
     category: 'weapon',
     weaponClass: 'polearm',
@@ -2214,7 +2229,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   glaiveOfReach: {
     id: 'glaiveOfReach',
-    name: 'War Glaive of Reach',
+    name: 'War Glaive',
     shortLabel: 'GLAIVE',
     category: 'weapon',
     weaponClass: 'polearm',
@@ -2239,7 +2254,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- STAVES (DCSS: Fast parry + Elemental Enhancer Staves boosting spell school power & melee bursts!) ---
   quarterstaff: {
     id: 'quarterstaff',
-    name: 'Ironbound Quarterstaff',
+    name: 'Iron Staff',
     shortLabel: 'QTRSTAFF',
     category: 'weapon',
     weaponClass: 'staff',
@@ -2261,7 +2276,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   staffOfDestruction: {
     id: 'staffOfDestruction',
-    name: 'Staff of Conjuration',
+    name: 'Force Staff',
     shortLabel: 'CONJ STF',
     category: 'weapon',
     weaponClass: 'staff',
@@ -2282,7 +2297,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   staffOfFire: {
     id: 'staffOfFire',
-    name: 'Staff of Fire',
+    name: 'Fire Staff',
     shortLabel: 'FIRE STF',
     category: 'weapon',
     weaponClass: 'staff',
@@ -2304,7 +2319,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   staffOfCold: {
     id: 'staffOfCold',
-    name: 'Staff of Cold',
+    name: 'Cold Staff',
     shortLabel: 'ICE STF',
     category: 'weapon',
     weaponClass: 'staff',
@@ -2326,7 +2341,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   staffOfDeath: {
     id: 'staffOfDeath',
-    name: 'Staff of Death',
+    name: 'Death Staff',
     shortLabel: 'NECR STF',
     category: 'weapon',
     weaponClass: 'staff',
@@ -2345,13 +2360,13 @@ export const ITEMS: Record<string, ItemDef> = {
     mrBonus: 18,
     evBonus: 2,
     color: '#b870ff',
-    description: 'ENHANCER STAFF (+5 INT, +18 MR): +25% Necromancy power & necrotic melee drain!',
+    description: 'ENHANCER STAFF (+5 INT, +18 MR): +25% Necro power & necrotic melee drain!',
   },
 
   // --- RANGED WEAPONS (Bows: fast mobile kiting vs Crossbows: 40% armour-piercing siege bolts!) ---
   shortbow: {
     id: 'shortbow',
-    name: 'Hunter Shortbow',
+    name: 'Shortbow',
     shortLabel: 'SHRTBOW',
     category: 'weapon',
     weaponClass: 'bow',
@@ -2372,7 +2387,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   longbow: {
     id: 'longbow',
-    name: 'Elven Longbow of Frost',
+    name: 'Frost Longbow',
     shortLabel: 'LONGBOW',
     category: 'weapon',
     weaponClass: 'bow',
@@ -2393,7 +2408,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   arbalest: {
     id: 'arbalest',
-    name: 'Heavy Arbalest of Flame',
+    name: 'Flame Crossbow',
     shortLabel: 'ARBALEST',
     category: 'weapon',
     weaponClass: 'crossbow',
@@ -2417,7 +2432,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   arrowBundle: {
     id: 'arrowBundle',
-    name: 'Quiver of Arrows (×16)',
+    name: 'Arrows (×16)',
     shortLabel: 'ARROWS',
     category: 'ammo',
     ammoGrant: 16,
@@ -2426,7 +2441,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   boltBundle: {
     id: 'boltBundle',
-    name: 'Iron Bolt Case (×24)',
+    name: 'Bolts (×24)',
     shortLabel: 'BOLTS',
     category: 'ammo',
     ammoGrant: 24,
@@ -2437,7 +2452,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- SHIELDS (DCSS Manual p.23-24: Buckler / Kite / Tower, blocks melee & ranged!) ---
   buckler: {
     id: 'buckler',
-    name: 'Runed Buckler',
+    name: 'Buckler',
     shortLabel: 'BUCKLER',
     category: 'armour',
     armourSlot: 'shield',
@@ -2449,7 +2464,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   kiteShield: {
     id: 'kiteShield',
-    name: 'Steel Kite Shield',
+    name: 'Kite Shield',
     shortLabel: 'KITE SH',
     category: 'armour',
     armourSlot: 'shield',
@@ -2461,7 +2476,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   towerShield: {
     id: 'towerShield',
-    name: 'Tower Shield of Reflection',
+    name: 'Mirror Tower',
     shortLabel: 'TOWER SH',
     category: 'armour',
     armourSlot: 'shield',
@@ -2476,7 +2491,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- HEADGEAR (Varied Silhouettes for the Paper Doll!) ---
   wizardHat: {
     id: 'wizardHat',
-    name: 'Pointed Wizard Hat',
+    name: 'Wizard Hat',
     shortLabel: 'WIZ HAT',
     category: 'armour',
     armourSlot: 'head',
@@ -2489,7 +2504,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   ironHelm: {
     id: 'ironHelm',
-    name: 'Steel Greathelm',
+    name: 'Greathelm',
     shortLabel: 'GRTHELM',
     category: 'armour',
     armourSlot: 'head',
@@ -2501,7 +2516,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   salletHelm: {
     id: 'salletHelm',
-    name: 'Gothic Sallet Helm',
+    name: 'Sallet',
     shortLabel: 'SALLET',
     category: 'armour',
     armourSlot: 'head',
@@ -2514,7 +2529,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   barbuteHelm: {
     id: 'barbuteHelm',
-    name: 'T-Visor Barbute',
+    name: 'Barbute',
     shortLabel: 'BARBUTE',
     category: 'armour',
     armourSlot: 'head',
@@ -2527,7 +2542,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   kettleHelm: {
     id: 'kettleHelm',
-    name: 'Brimmed Kettle Hat',
+    name: 'Kettle Hat',
     shortLabel: 'KETTLE',
     category: 'armour',
     armourSlot: 'head',
@@ -2540,7 +2555,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   plagueMask: {
     id: 'plagueMask',
-    name: 'Carbolic Beak Mask',
+    name: 'Beak Mask',
     shortLabel: 'PLG MASK',
     category: 'armour',
     armourSlot: 'head',
@@ -2553,7 +2568,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   ironCageHelm: {
     id: 'ironCageHelm',
-    name: 'Penitent Iron Cage',
+    name: 'Iron Cage',
     shortLabel: 'IRON CAGE',
     category: 'armour',
     armourSlot: 'head',
@@ -2567,7 +2582,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   boneVisor: {
     id: 'boneVisor',
-    name: 'Ossuary Skull Visor',
+    name: 'Skull Visor',
     shortLabel: 'BONE HLM',
     category: 'armour',
     armourSlot: 'head',
@@ -2580,7 +2595,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   wingedGreathelm: {
     id: 'wingedGreathelm',
-    name: 'Winged Abbey Greathelm',
+    name: 'Winged Helm',
     shortLabel: 'WING HLM',
     category: 'armour',
     armourSlot: 'head',
@@ -2595,7 +2610,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   hornedHelm: {
     id: 'hornedHelm',
-    name: 'Horned Gladiator Helm',
+    name: 'Horned Helm',
     shortLabel: 'HORN HLM',
     category: 'armour',
     armourSlot: 'head',
@@ -2608,7 +2623,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   crownOfWill: {
     id: 'crownOfWill',
-    name: 'Crown of Magic Resistance',
+    name: 'Will Crown',
     shortLabel: 'MR CROWN',
     category: 'armour',
     armourSlot: 'head',
@@ -2623,7 +2638,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- BODY ARMOUR (DCSS Manual p.23: AC + GDR vs EV & spell encumbrance!) ---
   archmageRobe: {
     id: 'archmageRobe',
-    name: 'Robe of the Archmagi',
+    name: 'Mage Robe',
     shortLabel: 'ROBE',
     category: 'armour',
     armourSlot: 'body',
@@ -2638,7 +2653,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   leatherArmour: {
     id: 'leatherArmour',
-    name: 'Cured Leather Armor',
+    name: 'Leather Armor',
     shortLabel: 'LEATHER',
     category: 'armour',
     armourSlot: 'body',
@@ -2652,7 +2667,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   animalHide: {
     id: 'animalHide',
-    name: 'Troll Animal Skins',
+    name: 'Beast Hide',
     shortLabel: 'HIDES',
     category: 'armour',
     armourSlot: 'body',
@@ -2667,7 +2682,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   chainMail: {
     id: 'chainMail',
-    name: 'Riveted Chain Mail',
+    name: 'Chain Mail',
     shortLabel: 'CHAIN',
     category: 'armour',
     armourSlot: 'body',
@@ -2680,7 +2695,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   shadowDragonScales: {
     id: 'shadowDragonScales',
-    name: 'Shadow Dragon Scales',
+    name: 'Shadow Scales',
     shortLabel: 'SCALES',
     category: 'armour',
     rarity: 'epic',
@@ -2698,7 +2713,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   plateOfMight: {
     id: 'plateOfMight',
-    name: 'Plate Armor of Might',
+    name: 'Might Plate',
     shortLabel: 'PLATE',
     category: 'armour',
     rarity: 'rare',
@@ -2715,7 +2730,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- LEG ARMOUR (Split Chest & Legs!) ---
   clothTrousers: {
     id: 'clothTrousers',
-    name: 'Woven Scholar Trousers',
+    name: 'Cloth Pants',
     shortLabel: 'TROUSERS',
     category: 'armour',
     rarity: 'common',
@@ -2729,7 +2744,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   leatherLeggings: {
     id: 'leatherLeggings',
-    name: 'Boiled Leather Leggings',
+    name: 'Leather Legs',
     shortLabel: 'LTH LEGS',
     category: 'armour',
     rarity: 'common',
@@ -2744,7 +2759,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   paddedChausses: {
     id: 'paddedChausses',
-    name: 'Quilted Gambeson Chausses',
+    name: 'Padded Legs',
     shortLabel: 'CHAUSSES',
     category: 'armour',
     rarity: 'uncommon',
@@ -2759,7 +2774,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   chainLeggings: {
     id: 'chainLeggings',
-    name: 'Riveted Mail Chausses',
+    name: 'Mail Legs',
     shortLabel: 'MAIL LEG',
     category: 'armour',
     rarity: 'uncommon',
@@ -2773,7 +2788,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   stalkerLegwraps: {
     id: 'stalkerLegwraps',
-    name: 'Nightstalker Legwraps',
+    name: 'Shade Wraps',
     shortLabel: 'STLK LEG',
     category: 'armour',
     rarity: 'rare',
@@ -2788,7 +2803,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   battlemageLeggings: {
     id: 'battlemageLeggings',
-    name: 'Runed Battlemage Leggings',
+    name: 'Mage Legs',
     shortLabel: 'MAGE LEG',
     category: 'armour',
     rarity: 'rare',
@@ -2804,7 +2819,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   plateCuisses: {
     id: 'plateCuisses',
-    name: 'Fluted Steel Cuisses',
+    name: 'Plate Legs',
     shortLabel: 'CUISSES',
     category: 'armour',
     rarity: 'rare',
@@ -2819,7 +2834,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   wyrmscaleGreaves: {
     id: 'wyrmscaleGreaves',
-    name: 'Wyrmscale Cuisses',
+    name: 'Wyrm Legs',
     shortLabel: 'WYRM LEG',
     category: 'armour',
     rarity: 'epic',
@@ -2836,7 +2851,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   lichboneCuisses: {
     id: 'lichboneCuisses',
-    name: 'Lichbone Legplates',
+    name: 'Bone Legs',
     shortLabel: 'LICH LEG',
     category: 'armour',
     rarity: 'legendary',
@@ -2857,7 +2872,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- CLOAKS ---
   cloakEvasion: {
     id: 'cloakEvasion',
-    name: 'Cloak of Evasion',
+    name: 'Dodge Cloak',
     shortLabel: 'EV CLOAK',
     category: 'armour',
     rarity: 'uncommon',
@@ -2870,7 +2885,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   cloakMr: {
     id: 'cloakMr',
-    name: 'Cloak of Willpower',
+    name: 'Will Cloak',
     shortLabel: 'MR CLOAK',
     category: 'armour',
     rarity: 'uncommon',
@@ -2884,7 +2899,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- GLOVES (Rich build-defining variety + rendered in 3D first-person!) ---
   leatherGrips: {
     id: 'leatherGrips',
-    name: 'Tanned Leather Grips',
+    name: 'Leather Gloves',
     shortLabel: 'LTH GLV',
     category: 'armour',
     rarity: 'common',
@@ -2897,7 +2912,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   ironGauntlets: {
     id: 'ironGauntlets',
-    name: 'Riveted Iron Gauntlets',
+    name: 'Iron Gloves',
     shortLabel: 'IRN GLV',
     category: 'armour',
     rarity: 'uncommon',
@@ -2910,7 +2925,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   gauntletsStrength: {
     id: 'gauntletsStrength',
-    name: 'Gauntlets of Strength',
+    name: 'Might Gloves',
     shortLabel: 'STR GLV',
     category: 'armour',
     rarity: 'uncommon',
@@ -2922,7 +2937,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   glovesArchery: {
     id: 'glovesArchery',
-    name: 'Bracers of Archery',
+    name: 'Bow Bracers',
     shortLabel: 'BOW GLV',
     category: 'armour',
     rarity: 'uncommon',
@@ -2935,7 +2950,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   spellweaverWraps: {
     id: 'spellweaverWraps',
-    name: 'Spellweaver Silk Wraps',
+    name: 'Spell Wraps',
     shortLabel: 'SPL GLV',
     category: 'armour',
     rarity: 'rare',
@@ -2949,7 +2964,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   shadowsilkGloves: {
     id: 'shadowsilkGloves',
-    name: 'Shadowsilk Assassin Gloves',
+    name: 'Shade Gloves',
     shortLabel: 'STB GLV',
     category: 'armour',
     rarity: 'rare',
@@ -2963,7 +2978,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   cinderhideGauntlets: {
     id: 'cinderhideGauntlets',
-    name: 'Cinderhide War Gauntlets',
+    name: 'Cinder Gloves',
     shortLabel: 'CND GLV',
     category: 'armour',
     rarity: 'rare',
@@ -2977,7 +2992,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   titanFistplates: {
     id: 'titanFistplates',
-    name: 'Titan Siege Fistplates',
+    name: 'Siege Fists',
     shortLabel: 'TTN GLV',
     category: 'armour',
     rarity: 'epic',
@@ -2993,7 +3008,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- BOOTS (Meaningful choices — Boots of Running trimmed so every pair shines!) ---
   leatherBoots: {
     id: 'leatherBoots',
-    name: 'Wayfarer Leather Boots',
+    name: 'Leather Boots',
     shortLabel: 'LTH BTS',
     category: 'armour',
     rarity: 'common',
@@ -3006,7 +3021,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   bootsRunning: {
     id: 'bootsRunning',
-    name: 'Boots of Running',
+    name: 'Swift Boots',
     shortLabel: 'RUN BTS',
     category: 'armour',
     rarity: 'uncommon',
@@ -3019,7 +3034,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   bootsJumping: {
     id: 'bootsJumping',
-    name: 'Boots of Sky-Leaping',
+    name: 'Leap Boots',
     shortLabel: 'JMP BTS',
     category: 'armour',
     rarity: 'uncommon',
@@ -3032,7 +3047,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   ironGreaves: {
     id: 'ironGreaves',
-    name: 'Plated Iron Sabatons',
+    name: 'Iron Boots',
     shortLabel: 'SABATON',
     category: 'armour',
     rarity: 'uncommon',
@@ -3045,7 +3060,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   bootsShadowstep: {
     id: 'bootsShadowstep',
-    name: 'Boots of Shadowstep',
+    name: 'Shade Boots',
     shortLabel: 'SHD BTS',
     category: 'armour',
     rarity: 'rare',
@@ -3060,7 +3075,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   bootsArcaneStride: {
     id: 'bootsArcaneStride',
-    name: 'Boots of Arcane Stride',
+    name: 'Spell Boots',
     shortLabel: 'ARC BTS',
     category: 'armour',
     rarity: 'rare',
@@ -3075,7 +3090,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   bootsPurity: {
     id: 'bootsPurity',
-    name: 'Alchemist Boots of Purity',
+    name: 'Pure Boots',
     shortLabel: 'PUR BTS',
     category: 'armour',
     rarity: 'rare',
@@ -3089,7 +3104,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   wingedSandals: {
     id: 'wingedSandals',
-    name: 'Winged Brass Sandals',
+    name: 'Wing Sandals',
     shortLabel: 'WNG BTS',
     category: 'armour',
     rarity: 'epic',
@@ -3107,7 +3122,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- RINGS ---
   ringEvasion: {
     id: 'ringEvasion',
-    name: 'Ring of Evasion',
+    name: 'Dodge Ring',
     shortLabel: 'EV RING',
     category: 'ring',
     evBonus: 6,
@@ -3117,7 +3132,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   ringWizardry: {
     id: 'ringWizardry',
-    name: 'Ring of Wizardry',
+    name: 'Spell Ring',
     shortLabel: 'WIZ RING',
     category: 'ring',
     intBonus: 7,
@@ -3127,7 +3142,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   ringSlaying: {
     id: 'ringSlaying',
-    name: 'Ring of Slaying',
+    name: 'Slay Ring',
     shortLabel: 'SLY RING',
     category: 'ring',
     strBonus: 4,
@@ -3138,7 +3153,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   ringWillpower: {
     id: 'ringWillpower',
-    name: 'Ring of Magic Resistance',
+    name: 'Will Ring',
     shortLabel: 'MR RING',
     category: 'ring',
     mrBonus: 48,
@@ -3227,8 +3242,8 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   potionBrilliance: {
     id: 'potionBrilliance',
-    name: 'Brilliance',
-    shortLabel: 'BRILL',
+    name: 'Clarity',
+    shortLabel: 'CLARITY',
     category: 'potion',
     rarity: 'uncommon',
     effectId: 'brilliance',
@@ -3282,13 +3297,13 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   scrollImmolation: {
     id: 'scrollImmolation',
-    name: 'Immolate',
-    shortLabel: 'IMMOLATE',
+    name: 'Detonate',
+    shortLabel: 'DETONATE',
     category: 'scroll',
     effectId: 'immolation',
     cooldown: 3.5,
     color: '#ff5d2e',
-    description: 'SWARM-WIPER: Blasts 13m & primes foes to CHAIN-DETONATE on death!',
+    description: 'SWARM-WIPER: Blasts 13m & primes foes to explode in a chain blast when slain!',
   },
   scrollFear: {
     id: 'scrollFear',
@@ -3366,7 +3381,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- ENDGAME KEY RELICS (ABYSS & 15-FLOOR SOVEREIGN VAULT) ---
   abyssalHeart: {
     id: 'abyssalHeart',
-    name: 'Heart of the Shifting Abyss',
+    name: 'Abyss Heart',
     shortLabel: 'ABYSS HEART',
     category: 'relic',
     rarity: 'relic',
@@ -3376,7 +3391,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   sarxolithPrime: {
     id: 'sarxolithPrime',
-    name: 'The Sarxolith Prime',
+    name: 'Sarxolith',
     shortLabel: 'SARXOLITH',
     category: 'relic',
     rarity: 'relic',
@@ -3385,287 +3400,287 @@ export const ITEMS: Record<string, ItemDef> = {
       'Seized from Floor 15 of the Sovereign Vault. Fight back up to Floor 1 alive and deliver it to a Castle Ruler to claim Victory!',
   },
 
-  // --- WANDS (Evokable via [R], charges merge on pickup per DCSS Manual p.25!) ---
+  // --- sigils (Evokable via [R], charges merge on pickup per DCSS Manual p.25!) ---
   wandAcid: {
     id: 'wandAcid',
-    name: 'Acid Wand',
-    shortLabel: 'ACID WND',
+    name: 'Acid Sigil',
+    shortLabel: 'ACID SGL',
     category: 'wand',
     effectId: 'wandAcid',
     charges: 4,
     cooldown: 1.0,
     color: '#6eff54',
-    description: 'EVOKABLE WAND: Fires corrosive acid lance that shreds -6 enemy AC & melts brutes!',
+    description: 'INSTANT SIGIL: Fires corrosive acid lance that shreds -6 enemy AC & melts brutes!',
   },
   wandIceblast: {
     id: 'wandIceblast',
-    name: 'Ice Wand',
-    shortLabel: 'ICE WND',
+    name: 'Frost Sigil',
+    shortLabel: 'FROST SGL',
     category: 'wand',
     effectId: 'wandIceblast',
     charges: 4,
     cooldown: 1.2,
     color: '#52e0ff',
-    description: 'EVOKABLE WAND: 5.5m piercing frost explosion ignoring EV & freezing swarms!',
+    description: 'INSTANT SIGIL: 5.5m piercing frost explosion ignoring EV & freezing swarms!',
   },
   wandMindburst: {
     id: 'wandMindburst',
-    name: 'Mind Wand',
-    shortLabel: 'MIND WND',
+    name: 'Mind Sigil',
+    shortLabel: 'MIND SGL',
     category: 'wand',
     effectId: 'wandMindburst',
     charges: 4,
     cooldown: 1.1,
     color: '#f56eff',
-    description: 'EVOKABLE WAND: Psychic shockwave dealing heavy damage + 2.2s Stun!',
+    description: 'INSTANT SIGIL: Psychic shockwave dealing heavy damage + 2.2s Stun!',
   },
 
-  // --- SPELLBOOKS (Consumable Spell Charges! Loot to stock & restock casts!) ---
+  // --- SPELLBOOKS (Single-Spell Tomes & Primers matching original spell names) ---
   tomeMagicDart: {
     id: 'tomeMagicDart',
-    name: 'Primer of Conjurations (Magic Dart ×6)',
+    name: 'Spark Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'magicDart',
     tomeCharges: 6,
     color: '#c49cff',
-    description: 'Grants +6 Magic Dart casts (scales with INT).',
+    description: 'Teaches Star Needle: rapid unerring arcane needle that never misses.',
   },
   tomeFireball: {
     id: 'tomeFireball',
-    name: 'Book of Flames (Fireball ×3)',
+    name: 'Pyre Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'fireball',
     tomeCharges: 3,
     color: '#ff7442',
-    description: 'Grants +3 Fireball casts: massive explosive fire orb (scales with INT).',
+    description: 'Teaches Cinder Bomb: explosive fire orb that blasts a wide radius.',
   },
   tomeBoltOfCold: {
     id: 'tomeBoltOfCold',
-    name: 'Book of Frost (Bolt of Cold ×4)',
+    name: 'Ice Lance Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'boltOfCold',
     tomeCharges: 4,
     color: '#63d8ff',
-    description: 'Grants +4 Bolt of Cold casts: piercing cryo beam (scales with INT).',
+    description: 'Teaches Glacier Lance: piercing frost beam slicing through corridors.',
   },
   tomeIronShot: {
     id: 'tomeIronShot',
-    name: 'Book of Earth (Iron Shot ×3)',
+    name: 'Lead Shot Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'ironShot',
     tomeCharges: 3,
     color: '#d4b483',
-    description: 'Grants +3 Iron Shot casts: brutal slug ignoring EV (scales with INT).',
+    description: 'Teaches Iron Slug: heavy iron shot ignoring evasion and crushing armor.',
   },
   tomeVenomBolt: {
     id: 'tomeVenomBolt',
-    name: 'Poisoner Handbook (Venom Bolt ×4)',
+    name: 'Acid Jet Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'venomBolt',
     tomeCharges: 4,
     color: '#86e854',
-    description: 'Grants +4 Venom Bolt casts: corrosive poison cloud (scales with INT).',
+    description: 'Teaches Acid Fang: corrosive venom bolt that poisons and shreds armor.',
   },
   tomeAirstrike: {
     id: 'tomeAirstrike',
-    name: 'Book of Air (Airstrike ×4)',
+    name: 'Squall Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'airstrike',
     tomeCharges: 4,
     color: '#e8f0ff',
-    description: 'Grants +4 Airstrike casts: instant vortex on target (scales with INT).',
+    description: 'Teaches Sky Crush: instant air-pressure vortex crushing your target.',
   },
   tomeFrostNova: {
     id: 'tomeFrostNova',
-    name: 'Codex of Hoarfrost (Frost Nova ×3)',
+    name: 'Frost Ring Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'frostNova',
     tomeCharges: 3,
     color: '#78dcff',
-    description: 'Grants +3 Frost Nova casts: radial ice shockwave (scales with INT).',
+    description: 'Teaches Rime Ring: radial 360° ice shockwave that knocks back swarms.',
   },
   tomeChainLightning: {
     id: 'tomeChainLightning',
-    name: 'Grimoire of Tempests (Chain Lightning ×2)',
+    name: 'Chain Arc Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'chainLightning',
     tomeCharges: 2,
     color: '#ffe84d',
-    description: 'DESTROYER TOME: +2 Chain Lightning casts — arcs through 6 swarm foes!',
+    description: 'Teaches Arc Storm: jagged lightning jumping through up to 6 nearby foes.',
   },
   tomeFireStorm: {
     id: 'tomeFireStorm',
-    name: 'Annihilation Codex (Fire Storm ×2)',
+    name: 'Inferno Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'fireStorm',
     tomeCharges: 2,
     color: '#ff3355',
-    description: 'DESTROYER TOME: +2 Fire Storm casts — colossal 8.5m apocalyptic blast!',
+    description: 'Teaches Ash Cataclysm: colossal 8.5m inferno priming survivors to explode.',
   },
   tomeHaste: {
     id: 'tomeHaste',
-    name: 'Grimoire of Haste (×2)',
+    name: 'Swift Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'haste',
     tomeCharges: 2,
     color: '#54e3c2',
-    description: 'Grants +2 Haste casts (+35% Move & +40% Attack speed).',
+    description: 'Teaches Quicksilver: boosts movement, melee swing, and cast speed.',
   },
   tomeOzocubuArmour: {
     id: 'tomeOzocubuArmour',
-    name: 'Manual of Glacial Armor (×3)',
+    name: 'Ice Coat Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'ozocubuArmour',
     tomeCharges: 3,
     color: '#9ee8ff',
-    description: 'Grants +3 Glacial Armor casts (+9 AC icy barrier).',
+    description: 'Teaches Rime Shell: glacial armor plates for light-armored casters.',
   },
   tomeRepelMissiles: {
     id: 'tomeRepelMissiles',
-    name: 'Scrollbook of Repel Missiles (×3)',
+    name: 'Wind Veil Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'repelMissiles',
     tomeCharges: 3,
     color: '#b8e0ff',
-    description: 'Grants +3 Repel Missiles casts (deflects 65% of projectiles).',
+    description: 'Teaches Wind Ward: deflects 65% of incoming arrows, bolts, and magic shots.',
   },
   tomeConfuse: {
     id: 'tomeConfuse',
-    name: 'Book of Maledictions (Confuse ×4)',
+    name: 'Daze Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'confuse',
     tomeCharges: 4,
     color: '#e87aff',
-    description: 'Grants +4 Confuse casts (hex vs MR, scales with INT).',
+    description: 'Teaches Daze: scrambles a foe’s mind to open lethal backstabs.',
   },
   tomePetrify: {
     id: 'tomePetrify',
-    name: 'Book of Geomancy (Petrify ×3)',
+    name: 'Stone Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'petrify',
     tomeCharges: 3,
     color: '#c7b8a1',
-    description: 'Grants +3 Petrify casts (turns target to stone vs MR).',
+    description: 'Teaches Turn to Stone: freezes a foe into brittle solid stone.',
   },
   tomeBlink: {
     id: 'tomeBlink',
-    name: 'Book of Spatial Translocations (Blink ×3)',
+    name: 'Blink Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'blink',
     tomeCharges: 3,
     color: '#7ff0d9',
-    description: 'Grants +3 Blink casts: instant 11m phase warp!',
+    description: 'Teaches Blink: instant 11.5m forward phase warp with brief invulnerability.',
   },
   tomeVulnerableHex: {
     id: 'tomeVulnerableHex',
-    name: 'Treatise of Paper-Skin (Hex ×4)',
+    name: 'Frailty Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'vulnerableHex',
     tomeCharges: 4,
     color: '#ff708d',
-    description: 'Grants +4 Paper-Skin Hex casts (INT vs Enemy MR: +40% damage taken!).',
+    description: 'Teaches Brittle Curse: weakens a foe so they take +40% damage.',
   },
   tomeSilenceHex: {
     id: 'tomeSilenceHex',
-    name: 'Ledger of the Mute-Bell (Silence)',
+    name: 'Mute Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'silenceHex',
     tomeCharges: 3,
     color: '#a8bfff',
-    description: 'CIRCLE IV HEX · Teaches Mute-Bell Silence (INT & Hexes vs Enemy MR).',
+    description: 'Teaches Gag Hex: seals an enemy caster’s voice for 12s.',
   },
   tomeFoxfire: {
     id: 'tomeFoxfire',
-    name: 'Primer of Embers (Foxfire)',
+    name: 'Wisps Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'foxfire',
     tomeCharges: 6,
     color: '#ff8243',
-    description: 'CIRCLE I FIRE · Teaches Foxfire — twin homing fire wisps that curve around corners.',
+    description: 'Teaches Ember Wisps: twin homing fire wisps that curve around corners.',
   },
   tomeSlow: {
     id: 'tomeSlow',
-    name: 'Primer of Sluggishness (Slow)',
+    name: 'Slow Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'slow',
     tomeCharges: 5,
     color: '#ffd166',
-    description: 'CIRCLE I HEX · Teaches Slow — halves an enemy’s movement & attack speed.',
+    description: 'Teaches Leadfoot: halves an enemy’s movement and attack speed.',
   },
   tomeFreeze: {
     id: 'tomeFreeze',
-    name: 'Glacier Primer (Freeze)',
+    name: 'Chill Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'freeze',
     tomeCharges: 6,
     color: '#70e2ff',
-    description: 'CIRCLE I ICE · Teaches Freeze — AC-ignoring frost bite that slows close foes.',
+    description: 'Teaches Frostbite: close-range chill ignoring 100% armor and slowing foes.',
   },
   tomePain: {
     id: 'tomePain',
-    name: 'Ossuary Primer (Pain)',
+    name: 'Wither Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'pain',
     tomeCharges: 6,
     color: '#b56bff',
-    description: 'CIRCLE I NECRO · Teaches Pain — ignores AC & EV, scales with Necromancy.',
+    description: 'Teaches Wither Lash: instant dark lash ignoring AC and evasion.',
   },
   tomeVampiricDraining: {
     id: 'tomeVampiricDraining',
-    name: 'Codex of the Leech (Vampiric Draining)',
+    name: 'Leech Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'vampiricDraining',
     tomeCharges: 4,
     color: '#e63962',
-    description: 'CIRCLE III NECRO · Teaches Vampiric Draining — steals enemy life force to heal HP.',
+    description: 'Teaches Blood Siphon: drains enemy life force to heal 45% of damage dealt.',
   },
   tomeAgony: {
     id: 'tomeAgony',
-    name: 'Grimoire of Torment (Agony)',
+    name: 'Bane Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'agony',
     tomeCharges: 3,
     color: '#d92662',
-    description: 'CIRCLE V NECRO · Teaches Agony — halves a living monster’s current HP!',
+    description: 'Teaches Half-Life: shreds 45% of a living enemy’s current HP.',
   },
   tomeDispersal: {
     id: 'tomeDispersal',
-    name: 'Folio of Warp-Scatter (Dispersal)',
+    name: 'Scatter Tome',
     shortLabel: 'TOME',
     category: 'tome',
     teachesSpellId: 'dispersal',
     tomeCharges: 3,
     color: '#5cf0d8',
-    description: 'CIRCLE IV TRANSLOC · Teaches Dispersal — violently blinks all nearby enemies away!',
+    description: 'Teaches Scatter Pulse: violently teleports all nearby enemies away.',
   },
 
   // --- EPIC & LEGENDARY ARSENAL (Guarded Treasure Vaults & Colossal Bosses) ---
   dragonfireBlade: {
     id: 'dragonfireBlade',
-    name: 'Dragonfire Broadsword',
+    name: 'Flame Sword',
     shortLabel: 'DRG SWD',
     category: 'weapon',
     rarity: 'epic',
@@ -3687,7 +3702,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   demonicScythe: {
     id: 'demonicScythe',
-    name: 'Brimstone Scythe of Ruin',
+    name: 'Ruin Scythe',
     shortLabel: 'BRM SCY',
     category: 'weapon',
     rarity: 'epic',
@@ -3710,7 +3725,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   weepingGreatblade: {
     id: 'weepingGreatblade',
-    name: 'Weeping Frost Greatsword',
+    name: 'Frost Claymore',
     shortLabel: 'WEEP SWD',
     category: 'weapon',
     rarity: 'epic',
@@ -3733,7 +3748,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   goldDragonScales: {
     id: 'goldDragonScales',
-    name: 'Gold Dragon Scales',
+    name: 'Gold Scales',
     shortLabel: 'GLD DRG',
     category: 'armour',
     rarity: 'epic',
@@ -3751,7 +3766,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   abyssalPlate: {
     id: 'abyssalPlate',
-    name: 'Abyssal Forged Plate',
+    name: 'Abyss Plate',
     shortLabel: 'ABY PLT',
     category: 'armour',
     rarity: 'epic',
@@ -3769,7 +3784,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   stormDragonShield: {
     id: 'stormDragonShield',
-    name: 'Storm Dragon Shield',
+    name: 'Storm Shield',
     shortLabel: 'DRG SHD',
     category: 'armour',
     rarity: 'epic',
@@ -3786,7 +3801,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   hellfireCrown: {
     id: 'hellfireCrown',
-    name: 'Crown of Hellfire',
+    name: 'Flame Crown',
     shortLabel: 'FIR CRN',
     category: 'armour',
     rarity: 'epic',
@@ -3802,7 +3817,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   demonLordRing: {
     id: 'demonLordRing',
-    name: 'Signet of the Red Furnace',
+    name: 'Furnace Ring',
     shortLabel: 'FUR RNG',
     category: 'ring',
     rarity: 'epic',
@@ -3851,7 +3866,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- EXPANDED WEAPON ARSENAL & ENDGAME RELICS (Rich Paper Doll & First-Person Models!) ---
   ironSpear: {
     id: 'ironSpear',
-    name: 'Ashwood Pike Spear',
+    name: 'Ash Spear',
     shortLabel: 'SPEAR',
     category: 'weapon',
     weaponClass: 'polearm',
@@ -3871,7 +3886,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   plagueKris: {
     id: 'plagueKris',
-    name: 'Wavy Plague Kris',
+    name: 'Plague Kris',
     shortLabel: 'KRIS',
     category: 'weapon',
     weaponClass: 'dagger',
@@ -3892,7 +3907,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   ironFlail: {
     id: 'ironFlail',
-    name: 'Spiked Abbey Flail',
+    name: 'Abbey Flail',
     shortLabel: 'FLAIL',
     category: 'weapon',
     weaponClass: 'club',
@@ -3913,7 +3928,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   ashenKatana: {
     id: 'ashenKatana',
-    name: 'Tarnished Ashen Katana',
+    name: 'Ash Katana',
     shortLabel: 'KATANA',
     category: 'weapon',
     weaponClass: 'sword',
@@ -3934,7 +3949,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   cathedralHalberd: {
     id: 'cathedralHalberd',
-    name: 'Cathedral Pole-Halberd',
+    name: 'Abbey Halberd',
     shortLabel: 'HALBERD',
     category: 'weapon',
     weaponClass: 'polearm',
@@ -3957,7 +3972,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   warhammerOfAsh: {
     id: 'warhammerOfAsh',
-    name: 'Cathedral Siege Maul',
+    name: 'Siege Maul',
     shortLabel: 'MAUL',
     category: 'weapon',
     weaponClass: 'club',
@@ -3980,7 +3995,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   cathedralZweihander: {
     id: 'cathedralZweihander',
-    name: 'Zweihander of the Blasted Lake',
+    name: 'Lake Greatsword',
     shortLabel: 'ZWEIHND',
     category: 'weapon',
     weaponClass: 'sword',
@@ -4003,7 +4018,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   flambergeOfCinders: {
     id: 'flambergeOfCinders',
-    name: 'Flamberge of the Hollow Saint',
+    name: 'Ash Flamberge',
     shortLabel: 'FLAMBRG',
     category: 'weapon',
     weaponClass: 'sword',
@@ -4027,7 +4042,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   ashReaperScythe: {
     id: 'ashReaperScythe',
-    name: 'Ash-Harvest Scythe',
+    name: 'Ash Scythe',
     shortLabel: 'ASH SCYTH',
     category: 'weapon',
     weaponClass: 'axe',
@@ -4052,7 +4067,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   blastedGreatbow: {
     id: 'blastedGreatbow',
-    name: 'Yew Greatbow of the Marsh',
+    name: 'Marsh Bow',
     shortLabel: 'GRTBOW',
     category: 'weapon',
     weaponClass: 'bow',
@@ -4080,7 +4095,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- RARE ARMOURS, CLOAKS, SHIELDS, GLOVES, BOOTS & RINGS ---
   cathedralFullPlate: {
     id: 'cathedralFullPlate',
-    name: 'Blackened Abbey Plate',
+    name: 'Abbey Plate',
     shortLabel: 'ABB PLT',
     category: 'armour',
     rarity: 'rare',
@@ -4096,7 +4111,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   shroudOfAsh: {
     id: 'shroudOfAsh',
-    name: 'Vespers Shroud of Ash',
+    name: 'Ash Shroud',
     shortLabel: 'ASH ROBE',
     category: 'armour',
     rarity: 'rare',
@@ -4113,7 +4128,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   mantleOfSorrow: {
     id: 'mantleOfSorrow',
-    name: 'Mantle of the Blasted Lake',
+    name: 'Lake Mantle',
     shortLabel: 'ASH CLK',
     category: 'armour',
     rarity: 'rare',
@@ -4127,7 +4142,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   ashenAegis: {
     id: 'ashenAegis',
-    name: 'Cathedral Iron Pavise',
+    name: 'Abbey Pavise',
     shortLabel: 'PAVISE',
     category: 'armour',
     rarity: 'rare',
@@ -4143,7 +4158,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   gauntletsOfTheAbbey: {
     id: 'gauntletsOfTheAbbey',
-    name: 'Iron Abbey Gauntlets',
+    name: 'Abbey Gloves',
     shortLabel: 'ABB GLV',
     category: 'armour',
     rarity: 'rare',
@@ -4157,7 +4172,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   greavesOfAsh: {
     id: 'greavesOfAsh',
-    name: 'Sunken Strider Boots',
+    name: 'Sunken Boots',
     shortLabel: 'ASH BTS',
     category: 'armour',
     rarity: 'rare',
@@ -4172,7 +4187,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   ringOfTheDrowned: {
     id: 'ringOfTheDrowned',
-    name: 'Ring of the Drowned Choir',
+    name: 'Choir Ring',
     shortLabel: 'DRW RNG',
     category: 'ring',
     rarity: 'rare',
@@ -4188,7 +4203,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- LEGENDARY & MYTHIC RELICS (Strictly Anomaly Giants, Hidden Vaults & Deep Bazaars) ---
   bladeOfCutTime: {
     id: 'bladeOfCutTime',
-    name: 'Blade of the Cut-Up Hour',
+    name: 'Cut Blade',
     shortLabel: 'CUT BLADE',
     category: 'weapon',
     weaponClass: 'sword',
@@ -4212,7 +4227,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   calenderEngineHalberd: {
     id: 'calenderEngineHalberd',
-    name: 'Calendar-Engine Poleaxe',
+    name: 'Clock Halberd',
     shortLabel: 'CAL AXE',
     category: 'weapon',
     weaponClass: 'axe',
@@ -4236,7 +4251,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   staffOfHeavyBlueSilence: {
     id: 'staffOfHeavyBlueSilence',
-    name: 'Scepter of Heavy Blue Silence',
+    name: 'Blue Scepter',
     shortLabel: 'BLUE SCEP',
     category: 'weapon',
     weaponClass: 'staff',
@@ -4259,7 +4274,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   woundedGalaxyGreatbow: {
     id: 'woundedGalaxyGreatbow',
-    name: 'Greatbow of the Wounded Galaxy',
+    name: 'Star Bow',
     shortLabel: 'GALAXY BW',
     category: 'weapon',
     weaponClass: 'bow',
@@ -4285,7 +4300,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   slotlessAegisPlate: {
     id: 'slotlessAegisPlate',
-    name: 'Harness of the Slotless City',
+    name: 'Slotless Plate',
     shortLabel: 'SLOT PLT',
     category: 'armour',
     armourSlot: 'body',
@@ -4304,7 +4319,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   crownOfMinraud: {
     id: 'crownOfMinraud',
-    name: 'Glass Diadem of Minraud',
+    name: 'Glass Crown',
     shortLabel: 'MNRD CRN',
     category: 'armour',
     armourSlot: 'head',
@@ -4321,7 +4336,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   mantleOfTheQuietSignal: {
     id: 'mantleOfTheQuietSignal',
-    name: 'Cloak of the Quiet Signal',
+    name: 'Signal Cloak',
     shortLabel: 'SIG CLK',
     category: 'armour',
     armourSlot: 'cloak',
@@ -4338,7 +4353,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   ringOfTheBoardLedger: {
     id: 'ringOfTheBoardLedger',
-    name: 'Signet of the Outer Board',
+    name: 'Board Ring',
     shortLabel: 'BRD RNG',
     category: 'ring',
     rarity: 'legendary',
@@ -4356,7 +4371,7 @@ export const ITEMS: Record<string, ItemDef> = {
   // --- COLOSSAL WYRM & HYDRA RELIC ARSENAL ---
   cinderwyrmJawblade: {
     id: 'cinderwyrmJawblade',
-    name: 'Cinderwyrm Jawblade',
+    name: 'Wyrm Jawblade',
     shortLabel: 'WYRM CLV',
     category: 'weapon',
     rarity: 'epic',
@@ -4380,7 +4395,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   lernaeanTrident: {
     id: 'lernaeanTrident',
-    name: 'Lernaean Hydra Trident',
+    name: 'Marsh Trident',
     shortLabel: 'HYD TRID',
     category: 'weapon',
     rarity: 'epic',
@@ -4405,7 +4420,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   solarisCalendarGlaive: {
     id: 'solarisCalendarGlaive',
-    name: 'Solaris Calendar Glaive',
+    name: 'Sun Glaive',
     shortLabel: 'SUN GLV',
     category: 'weapon',
     rarity: 'relic',
@@ -4430,7 +4445,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   sarxolithVoidReaver: {
     id: 'sarxolithVoidReaver',
-    name: 'Sarxolith Void Reaver',
+    name: 'Void Reaver',
     shortLabel: 'VOID RVR',
     category: 'weapon',
     rarity: 'relic',
@@ -4455,7 +4470,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   astrolabeOfMinraud: {
     id: 'astrolabeOfMinraud',
-    name: 'Astrolabe of Minraud',
+    name: 'Brass Orb',
     shortLabel: 'AST SCEP',
     category: 'weapon',
     rarity: 'relic',
@@ -4480,7 +4495,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   clockworkSiegeArbalest: {
     id: 'clockworkSiegeArbalest',
-    name: 'Clockwork Repeating Arbalest',
+    name: 'Gear Crossbow',
     shortLabel: 'REP ARB',
     category: 'weapon',
     rarity: 'relic',
@@ -4509,7 +4524,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   elderWyrmscalePlate: {
     id: 'elderWyrmscalePlate',
-    name: 'Elder Wyrmscale Cuirass',
+    name: 'Elder Plate',
     shortLabel: 'WYRM PLT',
     category: 'armour',
     armourSlot: 'body',
@@ -4527,7 +4542,7 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   hydraHeartMantle: {
     id: 'hydraHeartMantle',
-    name: 'Hydra-Heart Mantle',
+    name: 'Heart Mantle',
     shortLabel: 'HYD MNT',
     category: 'armour',
     armourSlot: 'cloak',
@@ -4541,7 +4556,7 @@ export const ITEMS: Record<string, ItemDef> = {
     color: '#65e078',
     description: 'CLOAK: +6 AC, +8 EV, +56 MR, +64 HP, +1.2 speed. Stitched from undying hydra hide.',
   },
-  // --- EXPANDED DCSS CATALOG (Melee/Ranged Weapons, Staves, Armour & 10 Dragon Scales, Amulets, Rings, Talismans, 36 Fixed Artifacts, Potions, Scrolls, Wands, Misc Evocables, and 34 Multi-Spell Spellbooks!) ---
+  // --- EXPANDED DCSS CATALOG (Melee/Ranged Weapons, Staves, Armour & 10 Dragon Scales, Amulets, Rings, Talismans, 36 Fixed Artifacts, Potions, Scrolls, sigils, Misc Evocables, and 34 Multi-Spell Spellbooks!) ---
   ...DCSS_MELEE_AND_RANGED_WEAPONS,
   ...DCSS_ARMOUR_CATALOG,
   ...DCSS_JEWELLERY_AND_TALISMANS,
@@ -4801,7 +4816,7 @@ export const GODS: Record<Exclude<GodId, 'none'>, GodSpec> = {
     category: 'CASTER',
     color: '#4ea8de',
     passiveText: '+10% spell power per ★ & spell charge refunds.',
-    pietySourceText: 'Slaying enemies with spells, wands & hexes.',
+    pietySourceText: 'Slaying enemies with spells, sigils & hexes.',
     abilities: [
       {
         id: 'vehumetSurge',
@@ -4828,7 +4843,7 @@ export const GODS: Record<Exclude<GodId, 'none'>, GodSpec> = {
       {
         id: 'vehumetRefill',
         godId: 'vehumet',
-        name: 'Circle Renewal',
+        name: 'Tier Renewal',
         shortLabel: 'RENEWAL',
         minStars: 3,
         pietyCost: 0,
@@ -4861,7 +4876,7 @@ export const GODS: Record<Exclude<GodId, 'none'>, GodSpec> = {
       {
         id: 'sifChannel',
         godId: 'sifMuna',
-        name: 'Channel Circle',
+        name: 'Channel Tier',
         shortLabel: 'CHANNEL',
         minStars: 1,
         pietyCost: 0,
@@ -4965,7 +4980,7 @@ export const GODS: Record<Exclude<GodId, 'none'>, GodSpec> = {
     title: 'The Bone Choir',
     category: 'SUMMONER',
     color: '#a3e635',
-    passiveText: '+20% necromancy power & kills raise skeleton allies.',
+    passiveText: '+20% Necro power & kills raise skeleton allies.',
     pietySourceText: 'Slaying foes & feeding the Bone Choir.',
     abilities: [
       {
@@ -5418,16 +5433,7 @@ export function createEmptySpellSlots(): SpellSlotPool {
   return { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
 }
 
-export const MAX_SKILL_LEVEL = 27;
-
-/**
- * Authentic DCSS-style non-linear skill XP ramp:
- * Early levels (0->3) are cheap; pushing a specialized skill past 10 demands dedicated * FOCUS!
- */
-export function skillXpForNextLevel(intLevel: number): number {
-  const n = Math.max(0, Math.min(MAX_SKILL_LEVEL - 1, Math.floor(intLevel)));
-  return Math.round(50 + n * 42 + n * n * 16 + Math.pow(n, 2.65) * 4.2);
-}
+// Skill cap (99) and scaled XP curve live in ./skillScale.ts and are re-exported above.
 
 export const ALL_SKILLS: SkillId[] = [
   'fighting',
@@ -5456,155 +5462,159 @@ export const ALL_SKILLS: SkillId[] = [
 export const SKILL_SPECS: Record<SkillId, SkillSpec> = {
   fighting: {
     id: 'fighting',
-    name: 'Fighting',
-    shortLabel: 'FGHT',
+    name: 'Combat',
+    shortLabel: 'CMBT',
     category: 'combat',
-    summary: '+3 Max HP & +2% melee damage per skill level.',
+    summary: 'Raises Max HP & melee damage as you train toward 99.',
   },
   shortBlades: {
     id: 'shortBlades',
-    name: 'Short Blades',
+    name: 'Short',
     shortLabel: 'SHRT',
     category: 'combat',
-    summary: 'Daggers, Short Swords & Rapiers: DEX-scaled, blazing speed & huge 2.7×–4.5× STAB crits.',
+    summary: 'Daggers & Rapiers: DEX-scaled, fastest swings, bonus crit on unaware or dazed foes.',
   },
   longBlades: {
     id: 'longBlades',
-    name: 'Long Blades',
+    name: 'Long',
     shortLabel: 'LONG',
     category: 'combat',
-    summary: 'Scimitars, Longswords & Claymores: Balanced steel + automatic RIPOSTE on dodge/block.',
+    summary: 'Swords & Claymores: Balanced steel + automatic riposte on dodge or block.',
   },
   axes: {
     id: 'axes',
-    name: 'Axes',
-    shortLabel: 'AXES',
+    name: 'Axe',
+    shortLabel: 'AXE',
     category: 'combat',
-    summary: 'War, Broad & Executioner Axes: 360° Cleave sweeping every adjacent enemy at once.',
+    summary: 'War, Broad & Greataxes: 360° Cleave sweeping every adjacent enemy at once.',
   },
   macesFlails: {
     id: 'macesFlails',
-    name: 'Maces & Flails',
-    shortLabel: 'MACE',
+    name: 'Blunt',
+    shortLabel: 'BLNT',
     category: 'combat',
-    summary: 'Maces, Flails & Mauls: 35–60% Armor-Crush, bonus vs bone/plate, highest Stun.',
+    summary: 'Maces, Flails & Mauls: Armor-Crush, bonus vs bone/plate, highest Stun.',
   },
   polearms: {
     id: 'polearms',
-    name: 'Polearms',
+    name: 'Polearm',
     shortLabel: 'POLE',
     category: 'combat',
-    summary: 'Spears, Tridents, Halberds & Glaives: Extended 4.3–5.8m reach + Anti-Charge bonus.',
+    summary: 'Spears, Tridents, Halberds & Glaives: Extended reach + Anti-Charge bonus.',
   },
   staves: {
     id: 'staves',
-    name: 'Staves',
+    name: 'Staff',
     shortLabel: 'STAF',
     category: 'combat',
-    summary: 'Quarterstaves, Lajatangs & Enhancer Staves: Fast parry + elemental bursts & +25% school power.',
+    summary: 'Quarterstaves & Enhancer Staves: Fast parry + elemental bursts & school power.',
   },
   ranged: {
     id: 'ranged',
-    name: 'Ranged Weapons',
+    name: 'Ranged',
     shortLabel: 'RANG',
     category: 'combat',
-    summary: 'Slings, Hand Cannons, Bows & Crossbows: +4% dmg & faster draw speed.',
+    summary: 'Slings, Bows & Crossbows: Boosts projectile damage & draw speed.',
   },
   armour: {
     id: 'armour',
     name: 'Armor',
     shortLabel: 'ARMR',
     category: 'defense',
-    summary: '+0.45 AC per level & mitigates heavy plate encumbrance & spell failure.',
+    summary: 'Raises AC & mitigates heavy plate encumbrance and spell failure.',
   },
   dodging: {
     id: 'dodging',
-    name: 'Dodging',
+    name: 'Dodge',
     shortLabel: 'DODG',
     category: 'defense',
-    summary: '+0.55 EV (Evasion) per skill level — fuels Long Blade Riposte counters.',
+    summary: 'Raises EV (Evasion) — fuels Long weapon riposte counters.',
   },
   shields: {
     id: 'shields',
-    name: 'Shields',
+    name: 'Shield',
     shortLabel: 'SHLD',
     category: 'defense',
-    summary: '+0.55 SH (Block) when carrying a shield & eases swing/spell drag.',
+    summary: 'Raises SH (Block) when carrying a shield & eases swing/spell drag.',
   },
   stealth: {
     id: 'stealth',
     name: 'Stealth',
     shortLabel: 'STLH',
     category: 'defense',
-    summary: 'Passively shrinks monster detection radius & boosts Short-Blade Ambush Stabs against unaware foes.',
+    summary: 'Shrinks enemy sight range and boosts sneak-attack damage on unaware foes.',
   },
   evocations: {
     id: 'evocations',
-    name: 'Evocations',
-    shortLabel: 'EVOK',
+    name: 'Item',
+    shortLabel: 'ITEM',
     category: 'defense',
-    summary: 'Amplifies all Wands & Rechargeable Misc Evocables (+7% power/lvl) and speeds up Evocable recharge.',
+    summary: 'Amplifies all Sigils & rechargeable Evocables and speeds recharge.',
   },
   shapeshifting: {
     id: 'shapeshifting',
-    name: 'Shapeshifting',
-    shortLabel: 'SHFT',
+    name: 'Morph',
+    shortLabel: 'MRPH',
     category: 'defense',
-    summary: 'Meets Talisman minimum skill tiers (avoiding Max HP penalties) and scales form AC, HP, and damage up to each form cap.',
+    summary: 'Meets Talisman skill tiers and scales morphed AC, HP, and damage.',
   },
   spellcasting: {
     id: 'spellcasting',
-    name: 'Spellcasting',
-    shortLabel: 'SPLL',
+    name: 'Magic',
+    shortLabel: 'MAGC',
     category: 'magic',
-    summary: 'Expands Spell Circle I–VII charges and lowers Spell Failure across all schools.',
+    summary: 'Expands Spell Tier charges, memory, and lowers Spell Failure.',
   },
   conjurations: {
     id: 'conjurations',
-    name: 'Conjurations',
-    shortLabel: 'CONJ',
+    name: 'Force',
+    shortLabel: 'FORC',
     category: 'magic',
-    summary: 'Unlocks & amplifies Magic Dart, Searing Ray, Iron Shot, Orb of Destruction, Crystal Spear, Air/Earth & Summons.',
+    summary: 'Unlocks & amplifies force projectiles, blasts & summons.',
   },
   fireMagic: {
     id: 'fireMagic',
-    name: 'Fire Magic',
+    name: 'Fire',
     shortLabel: 'FIRE',
     category: 'magic',
-    summary: 'Unlocks & amplifies Foxfire, Scorch, Sticky Flame, Fireball, Starburst, Ignition & Fire Storm.',
+    summary: 'Unlocks & amplifies flame, ember, tar & inferno spells.',
   },
   iceMagic: {
     id: 'iceMagic',
-    name: 'Ice Magic',
-    shortLabel: 'ICE ',
+    name: 'Ice',
+    shortLabel: 'ICE',
     category: 'magic',
-    summary: 'Unlocks & amplifies Freeze, Glacial Armor, Hailstorm, Refrigeration, Polar Vortex & Absolute Zero.',
+    summary: 'Unlocks & amplifies frost, ice armor & freezing spells.',
   },
   hexes: {
     id: 'hexes',
-    name: 'Hexes & Alchemy',
-    shortLabel: 'HEXS',
+    name: 'Hex',
+    shortLabel: 'HEX',
     category: 'magic',
-    summary: 'Unlocks Hibernation, Confuse, Enfeeble, Discord, Poison/Alchemy spells & +3.5 Hex Pierce & MR.',
+    summary: 'Unlocks curses, silence, petrify, acid & boosts Hex Pierce.',
   },
   necromancy: {
     id: 'necromancy',
-    name: 'Necromancy',
+    name: 'Necro',
     shortLabel: 'NECR',
     category: 'magic',
-    summary: 'Unlocks & amplifies Pain, Animate Dead, Vile Clutch, Death Channel, Haunt & Agony.',
+    summary: 'Unlocks & amplifies drain, bone, and undead magic.',
   },
   translocations: {
     id: 'translocations',
-    name: 'Translocations',
-    shortLabel: 'TRNS',
+    name: 'Teleport',
+    shortLabel: 'TELE',
     category: 'magic',
-    summary: 'Unlocks Blink, Beckoning, Dispersal, Passage of Golubria, Manifold Assault & Malign Gateway.',
+    summary: 'Unlocks Blink, Pull, Scatter, Swiftness & Warp magic.',
   },
 };
 
 export function createInitialSkills(classId: CharacterClassId = 'fighter'): PlayerSkills {
-  const mk = (level: number, mode: 'off' | 'train' | 'focus') => ({ level, xp: 0, mode });
+  const mk = (level27: number, mode: 'off' | 'train') => ({
+    level: legacy27ToSkill99(level27),
+    xp: 0,
+    mode,
+  });
   const base: PlayerSkills = {
     fighting: mk(1, 'train'),
     shortBlades: mk(1, 'off'),
@@ -5631,30 +5641,30 @@ export function createInitialSkills(classId: CharacterClassId = 'fighter'): Play
   if (classId === 'conjurer') {
     base.shortBlades = mk(0, 'off');
     base.staves = mk(1, 'off');
-    base.spellcasting = mk(2, 'focus');
-    base.conjurations = mk(2, 'focus');
+    base.spellcasting = mk(2, 'train');
+    base.conjurations = mk(2, 'train');
     base.fireMagic = mk(1, 'train');
   } else if (classId === 'enchanter') {
-    base.shortBlades = mk(2, 'focus');
+    base.shortBlades = mk(2, 'train');
     base.stealth = mk(3, 'train');
     base.spellcasting = mk(2, 'train');
-    base.hexes = mk(2, 'focus');
+    base.hexes = mk(2, 'train');
     base.translocations = mk(1, 'train');
   } else if (classId === 'hunter') {
     base.shortBlades = mk(0, 'off');
-    base.ranged = mk(2, 'focus');
+    base.ranged = mk(2, 'train');
     base.dodging = mk(2, 'train');
     base.stealth = mk(2, 'train');
   } else if (classId === 'gladiator') {
     base.shortBlades = mk(0, 'off');
-    base.axes = mk(2, 'focus');
+    base.axes = mk(2, 'train');
     base.fighting = mk(2, 'train');
   } else if (classId === 'berserker') {
     base.shortBlades = mk(0, 'off');
     base.spellcasting = mk(0, 'off');
     base.conjurations = mk(0, 'off');
-    base.macesFlails = mk(2, 'focus');
-    base.fighting = mk(2, 'focus');
+    base.macesFlails = mk(2, 'train');
+    base.fighting = mk(2, 'train');
   }
   return base;
 }
@@ -5703,11 +5713,11 @@ export const CULT_SANCTUM_PRESETS: {
 ];
 
 export const SPELLS: Record<SpellId, SpellDef> = {
-  // --- CORE SPELLS (23 distinct core spells + 22 expanded spells = 45 zero-bloat spells) ---
+  // --- CORE SPELLS (23 core spells + 22 expanded spells = 45 minimal original spells) ---
   magicDart: {
     id: 'magicDart',
-    name: 'Magic Dart',
-    shortLabel: 'DART',
+    name: 'Spark',
+    shortLabel: 'SPARK',
     role: 'attack',
     school: 'Conjurations',
     schools: ['conjurations'],
@@ -5720,12 +5730,12 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     color: '#c49cff',
     projectileKind: 'magicDart',
     deliveryTag: 'UNERRING BOLT · IGNORES EV',
-    description: 'Rapid arcane missile that never misses (ignores enemy evasion). Reliable low-cost ranged poke.',
+    description: 'Rapid arcane spark that never misses (ignores enemy evasion). Reliable low-cost ranged poke.',
   },
   freeze: {
     id: 'freeze',
-    name: 'Freeze',
-    shortLabel: 'FREEZE',
+    name: 'Chill',
+    shortLabel: 'CHILL',
     role: 'attack',
     school: 'Ice Magic',
     schools: ['iceMagic'],
@@ -5736,13 +5746,13 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     basePower: 42,
     cooldown: 0.88,
     color: '#70e2ff',
-    deliveryTag: 'CLOSE FROSTBITE · 100% AC IGNORE',
+    deliveryTag: 'CLOSE CHILL · 100% AC IGNORE',
     description: 'Instant close-range chill (7.8m) that bypasses 100% of armor and slows the target for 6s.',
   },
   pain: {
     id: 'pain',
-    name: 'Pain',
-    shortLabel: 'PAIN',
+    name: 'Wither',
+    shortLabel: 'WITHER',
     role: 'attack',
     school: 'Necromancy',
     schools: ['necromancy'],
@@ -5754,13 +5764,13 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     cooldown: 0.82,
     color: '#b56bff',
     projectileKind: 'painBolt',
-    deliveryTag: 'RANGED LASH · IGNORES AC & EV',
-    description: 'Instant dark lash that bypasses both armor and evasion against living foes (reduced vs undead).',
+    deliveryTag: 'DARK LASH · IGNORES AC & EV',
+    description: 'Instant necrotic strike that bypasses both armor and evasion against living foes (reduced vs undead).',
   },
   vampiricDraining: {
     id: 'vampiricDraining',
-    name: 'Vampiric Draining',
-    shortLabel: 'VAMP DRN',
+    name: 'Leech',
+    shortLabel: 'LEECH',
     role: 'attack',
     school: 'Necromancy',
     schools: ['necromancy'],
@@ -5772,12 +5782,12 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     cooldown: 1.05,
     color: '#e63962',
     deliveryTag: 'CLOSE LIFESTEAL · HEALS 45% DMG',
-    description: 'Tears life force from a nearby foe (9.5m), piercing 80% AC and healing you for 45% of damage dealt.',
+    description: 'Drains life force from a nearby foe (9.5m), piercing 80% AC and healing you for 45% of damage dealt.',
   },
   agony: {
     id: 'agony',
-    name: 'Agony',
-    shortLabel: 'AGONY',
+    name: 'Bane',
+    shortLabel: 'BANE',
     role: 'attack',
     school: 'Necromancy',
     schools: ['necromancy'],
@@ -5789,13 +5799,13 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     cooldown: 1.65,
     color: '#d92662',
     projectileKind: 'painBolt',
-    deliveryTag: 'HP-HALVING CURSE · LIVING FOES',
-    description: 'Instantly shreds 45% of a living enemy’s current HP (25% vs bosses), ignoring AC completely.',
+    deliveryTag: 'HP-CUTTING CURSE · LIVING FOES',
+    description: 'Instantly tears away 45% of a living enemy’s current HP (25% vs bosses), ignoring AC completely.',
   },
   dispersal: {
     id: 'dispersal',
-    name: 'Dispersal',
-    shortLabel: 'DISPERSAL',
+    name: 'Scatter',
+    shortLabel: 'SCATTER',
     role: 'utility',
     school: 'Translocations',
     schools: ['translocations'],
@@ -5811,8 +5821,8 @@ export const SPELLS: Record<SpellId, SpellDef> = {
   },
   fireball: {
     id: 'fireball',
-    name: 'Fireball',
-    shortLabel: 'FIREBALL',
+    name: 'Pyre',
+    shortLabel: 'PYRE',
     role: 'attack',
     school: 'Fire / Conj',
     schools: ['fireMagic', 'conjurations'],
@@ -5824,13 +5834,13 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     cooldown: 1.65,
     color: '#ff6a33',
     projectileKind: 'fireball',
-    deliveryTag: 'RANGED ARTILLERY · 4.8m BLAST',
+    deliveryTag: 'RANGED BLAST · 4.8m RADIUS',
     description: 'Hurls an explosive fire orb that detonates on impact across a 4.8m radius, knocking back and burning groups.',
   },
   boltOfCold: {
     id: 'boltOfCold',
-    name: 'Bolt of Cold',
-    shortLabel: 'COLD BOLT',
+    name: 'Ice Lance',
+    shortLabel: 'ICE LANCE',
     role: 'attack',
     school: 'Ice / Conj',
     schools: ['iceMagic', 'conjurations'],
@@ -5842,13 +5852,13 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     cooldown: 1.25,
     color: '#5cd9ff',
     projectileKind: 'frostShard',
-    deliveryTag: 'PIERCING CRYO BEAM · CHILLS LINE',
-    description: 'Fires a freezing beam that pierces straight through lines of enemies in corridors, chilling every foe struck.',
+    deliveryTag: 'PIERCING ICE BEAM · CHILLS LINE',
+    description: 'Fires a freezing lance straight through lines of enemies in corridors, chilling every foe struck.',
   },
   venomBolt: {
     id: 'venomBolt',
-    name: 'Venom Bolt',
-    shortLabel: 'VENOM',
+    name: 'Acid Jet',
+    shortLabel: 'ACID JET',
     role: 'attack',
     school: 'Conjurations',
     schools: ['conjurations'],
@@ -5861,12 +5871,12 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     color: '#7ef04a',
     projectileKind: 'venomBolt',
     deliveryTag: 'CORROSIVE BOLT · -5 AC + 9s POISON',
-    description: 'Fires a blistering acid-venom bolt that deals heavy damage, inflicts 9s Poison DoT, and corrodes -5 AC.',
+    description: 'Fires a corrosive venom stream that inflicts 9s Poison DoT and eats away -5 AC.',
   },
   ironShot: {
     id: 'ironShot',
-    name: 'Iron Shot',
-    shortLabel: 'IRON SHOT',
+    name: 'Lead Shot',
+    shortLabel: 'LEAD SHOT',
     role: 'attack',
     school: 'Conjurations',
     schools: ['conjurations'],
@@ -5879,12 +5889,12 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     color: '#e0c089',
     projectileKind: 'ironShot',
     deliveryTag: 'PHYSICAL SLUG · -6 AC + STUN',
-    description: 'Launches a brutal iron slug ignoring EV and elemental resists, shredding -6 AC and stunning for 1.2s.',
+    description: 'Launches a brutal heavy slug ignoring EV and elemental resists, crushing -6 AC and stunning for 1.2s.',
   },
   airstrike: {
     id: 'airstrike',
-    name: 'Airstrike',
-    shortLabel: 'AIRSTRIKE',
+    name: 'Squall',
+    shortLabel: 'SQUALL',
     role: 'attack',
     school: 'Conjurations',
     schools: ['conjurations'],
@@ -5895,13 +5905,13 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     basePower: 66,
     cooldown: 1.4,
     color: '#e8f4ff',
-    deliveryTag: 'INSTANT SMITE · +40% IF ISOLATED',
-    description: 'Instant shock-vortex directly on your crosshair target (ignores cover & 50% AC). +40% bonus damage vs isolated foes!',
+    deliveryTag: 'INSTANT VORTEX · +40% IF ISOLATED',
+    description: 'Crushes your crosshair target with an instant air vortex (ignores cover & 50% AC). +40% damage vs isolated foes.',
   },
   frostNova: {
     id: 'frostNova',
-    name: 'Frost Nova',
-    shortLabel: 'FROST NOVA',
+    name: 'Frost Ring',
+    shortLabel: 'FRST RING',
     role: 'attack',
     school: 'Ice Magic',
     schools: ['iceMagic'],
@@ -5912,13 +5922,13 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     basePower: 68,
     cooldown: 2.5,
     color: '#78dcff',
-    deliveryTag: '9m 360° FREEZE WAVE · KNOCKBACK',
-    description: 'Releases an expanding 9m ring of glacial frost around you that blasts back swarms and slows them for 7.5s.',
+    deliveryTag: '9m 360° FREEZE RING · KNOCKBACK',
+    description: 'Releases an expanding 9m ring of frost around you that blasts back swarms and slows them for 7.5s.',
   },
   chainLightning: {
     id: 'chainLightning',
-    name: 'Chain Lightning',
-    shortLabel: 'CHAIN LTG',
+    name: 'Chain Arc',
+    shortLabel: 'CHAIN ARC',
     role: 'attack',
     school: 'Conjurations',
     schools: ['conjurations'],
@@ -5931,12 +5941,12 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     color: '#ffe84d',
     projectileKind: 'lightningBolt',
     deliveryTag: '6-HOP ARCING STORM · PACK CLEAR',
-    description: 'Unleashes jagged lightning that jumps automatically through up to 6 nearby enemies, devastating dense rooms.',
+    description: 'Unleashes jagged lightning that hops automatically through up to 6 nearby enemies, clearing dense rooms.',
   },
   fireStorm: {
     id: 'fireStorm',
-    name: 'Fire Storm',
-    shortLabel: 'FIRESTORM',
+    name: 'Inferno',
+    shortLabel: 'INFERNO',
     role: 'attack',
     school: 'Fire / Conj',
     schools: ['fireMagic', 'conjurations'],
@@ -5948,15 +5958,15 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     cooldown: 2.9,
     color: '#ff3355',
     projectileKind: 'fireball',
-    deliveryTag: '8.5m CATACLYSM · VOLATILE CHAIN',
-    description: 'Apocalyptic 8.5m firestorm that incinerates rooms and coats every survivor in volatile flame so they explode on death.',
+    deliveryTag: '8.5m INFERNO · VOLATILE CHAIN',
+    description: 'Colossal 8.5m inferno that scorches rooms and primes every survivor to explode on death.',
   },
 
   // --- BUFFS & UTILITY ---
   haste: {
     id: 'haste',
-    name: 'Haste Self',
-    shortLabel: 'HASTE',
+    name: 'Swift',
+    shortLabel: 'SWIFT',
     role: 'buff',
     school: 'Hexes & Charms',
     schools: ['hexes'],
@@ -5967,13 +5977,13 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     basePower: 18,
     cooldown: 6.0,
     color: '#54e3c2',
-    deliveryTag: 'SELF OVERDRIVE · +35% MOVE / +40% ATK',
-    description: 'Supercharges your reflexes with +35% movement speed and +40% faster attack and spell cadence.',
+    deliveryTag: 'SELF SPEED · +35% MOVE / +40% ATK',
+    description: 'Quickens your reflexes with +35% movement speed and +40% faster attack and spell cadence.',
   },
   ozocubuArmour: {
     id: 'ozocubuArmour',
-    name: 'Glacial Armor',
-    shortLabel: 'ICE ARMOR',
+    name: 'Ice Coat',
+    shortLabel: 'ICE COAT',
     role: 'buff',
     school: 'Ice Magic',
     schools: ['iceMagic'],
@@ -5984,13 +5994,13 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     basePower: 26,
     cooldown: 5.5,
     color: '#9ee8ff',
-    deliveryTag: 'LIGHT-ARMOR BUFF · +7 AC / +6% GDR',
-    description: 'Sheathes light-armored casters (ER ≤ 6) in glacial plates granting +7 AC and +6% damage reduction.',
+    deliveryTag: 'LIGHT-ARMOR WARD · +7 AC / +6% GDR',
+    description: 'Coats light-armored casters (ER ≤ 6) in solid ice plates granting +7 AC and +6% damage reduction.',
   },
   repelMissiles: {
     id: 'repelMissiles',
-    name: 'Repel Missiles',
-    shortLabel: 'REPEL MSL',
+    name: 'Wind Veil',
+    shortLabel: 'WIND VEIL',
     role: 'buff',
     school: 'Hexes & Charms',
     schools: ['hexes'],
@@ -6025,8 +6035,8 @@ export const SPELLS: Record<SpellId, SpellDef> = {
   // --- HEXES (INT + Hexes skill vs Enemy MR) ---
   confuse: {
     id: 'confuse',
-    name: 'Mephitic Confuse',
-    shortLabel: 'CONFUSE',
+    name: 'Daze',
+    shortLabel: 'DAZE',
     role: 'hex',
     school: 'Hexes',
     schools: ['hexes'],
@@ -6038,7 +6048,7 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     cooldown: 1.9,
     color: '#ff7ae5',
     deliveryTag: 'MIND SCRAMBLE · 3× STAB SETUP',
-    description: 'Scrambles a target’s mind so they wander erratically and whiff attacks — sets up 2.7×–3.6× Short Blade STABS.',
+    description: 'Scrambles a target’s mind so they stumble and whiff attacks — sets up 2.7×–3.6× Short Blade backstabs.',
   },
   slow: {
     id: 'slow',
@@ -6055,12 +6065,12 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     cooldown: 1.7,
     color: '#ffd166',
     deliveryTag: 'SINGLE SLOW HEX · HALVES SPEED',
-    description: 'Halves an enemy’s movement and attack speed for 10s+ and opens Short Blade backstab multipliers.',
+    description: 'Weighs down an enemy, halving their movement and attack speed for 10s+ and opening backstabs.',
   },
   petrify: {
     id: 'petrify',
-    name: 'Petrify',
-    shortLabel: 'PETRIFY',
+    name: 'Stone',
+    shortLabel: 'STONE',
     role: 'hex',
     school: 'Hexes',
     schools: ['hexes'],
@@ -6071,13 +6081,13 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     basePower: 52,
     cooldown: 2.6,
     color: '#c9bba3',
-    deliveryTag: 'TURN TO STONE · STAB & 2× SHATTER',
-    description: 'Freezes a foe into helpless solid stone for 6s — enables devastating STAB crits and DOUBLE Shatter damage.',
+    deliveryTag: 'SOLID STONE · STAB & 2× QUAKE',
+    description: 'Freezes a foe into helpless solid stone for 6s — enables heavy stab crits and DOUBLE Quake damage.',
   },
   vulnerableHex: {
     id: 'vulnerableHex',
-    name: 'Paper-Skin Hex',
-    shortLabel: 'PAPER-SKIN',
+    name: 'Frailty',
+    shortLabel: 'FRAILTY',
     role: 'hex',
     school: 'Hexes',
     schools: ['hexes'],
@@ -6088,13 +6098,13 @@ export const SPELLS: Record<SpellId, SpellDef> = {
     basePower: 54,
     cooldown: 1.8,
     color: '#ff708d',
-    deliveryTag: 'BRITTLE CURSE · +40% DMG TAKEN',
-    description: 'Renders a tough target’s hide paper-thin so they suffer +40% damage from all weapons and spells for 12s.',
+    deliveryTag: 'FRAILTY HEX · +40% DMG TAKEN',
+    description: 'Weakens a target’s armor and hide so they suffer +40% damage from all weapons and spells for 12s.',
   },
   silenceHex: {
     id: 'silenceHex',
-    name: 'Mute-Bell Hex',
-    shortLabel: 'MUTE-BELL',
+    name: 'Mute',
+    shortLabel: 'MUTE',
     role: 'hex',
     school: 'Hexes',
     schools: ['hexes'],
@@ -6444,7 +6454,7 @@ export const FLOOR_LOOT_POOL: string[] = [
   'arrowBundle',
   'arrowBundle',
   'boltBundle',
-  // Expanded DCSS Floor Loot (Non-Ultra Weapons, Staves, Armour, Dragon Scales, Amulets, Rings, Talismans, Potions, Scrolls, Wands, Throwables & Evocables)
+  // Expanded DCSS Floor Loot (Non-Ultra Weapons, Staves, Armour, Dragon Scales, Amulets, Rings, Talismans, Potions, Scrolls, sigils, Throwables & Evocables)
   ...Object.keys(DCSS_MELEE_AND_RANGED_WEAPONS).filter((id) => !DCSS_MELEE_AND_RANGED_WEAPONS[id].ultraLootOnly),
   ...Object.keys(DCSS_ARMOUR_CATALOG).filter((id) => !DCSS_ARMOUR_CATALOG[id].ultraLootOnly),
   ...Object.keys(DCSS_JEWELLERY_AND_TALISMANS).filter((id) => !DCSS_JEWELLERY_AND_TALISMANS[id].ultraLootOnly),
@@ -6590,7 +6600,7 @@ export function pickDepthTieredSpellbook(rng: () => number, depth: number, isAby
 /**
  * Authentic DCSS category-weighted dungeon floor loot roller:
  * 24% Potions · 21% Scrolls · 13% Weapons · 13% Armour (balanced across all 7 slots incl. Legs) ·
- * 9% Jewellery/Talismans · 8% Ammo/Throwables · 6% Wands/Evocables · 6% Depth-Tiered Spellbooks.
+ * 9% Jewellery/Talismans · 8% Ammo/Throwables · 6% sigils/Evocables · 6% Depth-Tiered Spellbooks.
  */
 export function pickBalancedDungeonLoot(
   rng: () => number,

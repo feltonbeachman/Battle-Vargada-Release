@@ -489,10 +489,10 @@ export type SkillId =
   | 'necromancy'
   | 'translocations';
 
-export type SkillTrainingMode = 'off' | 'train' | 'focus';
+export type SkillTrainingMode = 'off' | 'train';
 
 export interface SkillState {
-  level: number; // Fractional DCSS-style skill level (0.0 .. 27.0)
+  level: number; // Fractional skill level (0.0 .. 99.0)
   xp: number; // Cumulative XP invested in this skill
   mode: SkillTrainingMode;
 }
@@ -2017,6 +2017,7 @@ export type SummonAllyKind =
   | 'spectralKnight'
   | 'ironGolem'
   | 'ashHound'
+  | 'butterfly'
   | 'lesserDemon'
   | 'berserkBear'
   | 'skeletalReaver'

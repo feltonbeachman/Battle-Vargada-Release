@@ -1,4 +1,5 @@
 import { TALISMAN_FORM_META } from './dcssEquipment';
+import { legacy27ToSkill99, skillToLegacy27 } from './skillScale';
 import type {
   EquipSlotKey,
   ItemDef,
@@ -83,27 +84,27 @@ export interface ItemImpactWarning {
 }
 
 const SKILL_DISPLAY_NAME: Record<SkillId, string> = {
-  fighting: 'Fighting',
-  shortBlades: 'Short Blades',
-  longBlades: 'Long Blades',
-  axes: 'Axes',
-  macesFlails: 'Maces & Flails',
-  polearms: 'Polearms',
-  staves: 'Staves',
+  fighting: 'Combat',
+  shortBlades: 'Short',
+  longBlades: 'Long',
+  axes: 'Axe',
+  macesFlails: 'Blunt',
+  polearms: 'Polearm',
+  staves: 'Staff',
   ranged: 'Ranged',
   armour: 'Armor',
-  dodging: 'Dodging',
-  shields: 'Shields',
+  dodging: 'Dodge',
+  shields: 'Shield',
   stealth: 'Stealth',
-  evocations: 'Evocations',
-  shapeshifting: 'Shapeshifting',
-  spellcasting: 'Spellcasting',
-  conjurations: 'Conjurations',
-  fireMagic: 'Fire Magic',
-  iceMagic: 'Ice Magic',
-  hexes: 'Hexes',
-  necromancy: 'Necromancy',
-  translocations: 'Translocations',
+  evocations: 'Item',
+  shapeshifting: 'Morph',
+  spellcasting: 'Magic',
+  conjurations: 'Force',
+  fireMagic: 'Fire',
+  iceMagic: 'Ice',
+  hexes: 'Hex',
+  necromancy: 'Necro',
+  translocations: 'Teleport',
 };
 
 const SLOT_LABELS: Record<EquipSlotKey, string> = {
@@ -311,21 +312,25 @@ export function getTalismanSkillProfile(
 ): TalismanSkillProfile {
   const spec = TALISMAN_FORM_META[formId];
   const shapeshiftSkill = subject.skills?.shapeshifting?.level ?? 0;
-  const minSkill = spec?.minShapeshiftSkill ?? 0;
-  const maxSkill = Math.max(minSkill + 4, spec?.maxShapeshiftSkill ?? 12);
+  const shapeshift27 = skillToLegacy27(shapeshiftSkill);
+  const minSkill27 = spec?.minShapeshiftSkill ?? 0;
+  const maxSkill27 = Math.max(minSkill27 + 4, spec?.maxShapeshiftSkill ?? 12);
+  const minSkill = legacy27ToSkill99(minSkill27);
+  const maxSkill = legacy27ToSkill99(maxSkill27);
+  const deficit27 = Math.max(0, minSkill27 - shapeshift27);
   const deficit = Math.max(0, minSkill - shapeshiftSkill);
 
   // Steep Max HP reduction when equipping high-tier talismans below their minimum skill (up to -52%)
   const hpPenaltyPct =
-    deficit > 0 ? Math.round(clamp(deficit * 0.048, 0.04, 0.52) * 100) / 100 : 0;
+    deficit27 > 0 ? Math.round(clamp(deficit27 * 0.048, 0.04, 0.52) * 100) / 100 : 0;
 
   let scaleFactor = 1.0;
   let capProgressPct = 0;
-  if (deficit > 0) {
-    scaleFactor = Math.round(clamp(1.0 - deficit * 0.03, 0.65, 0.98) * 100) / 100;
+  if (deficit27 > 0) {
+    scaleFactor = Math.round(clamp(1.0 - deficit27 * 0.03, 0.65, 0.98) * 100) / 100;
   } else {
-    const span = Math.max(1, maxSkill - minSkill);
-    const t = clamp((shapeshiftSkill - minSkill) / span, 0, 1);
+    const span = Math.max(1, maxSkill27 - minSkill27);
+    const t = clamp((shapeshift27 - minSkill27) / span, 0, 1);
     scaleFactor = Math.round((1.0 + t * 0.8) * 100) / 100;
     capProgressPct = Math.round(t * 100);
   }
@@ -445,7 +450,7 @@ export function getWeaponBaseTiming(weapon: ItemDef): {
   baseDelaySec = Math.round(clamp(baseDelaySec, 0.30, 2.05) * 100) / 100;
   minDelaySec = Math.round(clamp(minDelaySec, 0.22, Math.min(0.85, baseDelaySec - 0.08)) * 100) / 100;
 
-  return { baseDelaySec, minDelaySec, minDelaySkill };
+  return { baseDelaySec, minDelaySec, minDelaySkill: legacy27ToSkill99(minDelaySkill) };
 }
 
 /**
@@ -478,11 +483,12 @@ export function getArmourEncumbranceProfile(
   const er = Math.round(((body?.encumbrance ?? 0) + (legs?.encumbrance ?? 0) * 0.4) * 10) / 10;
   const str = subject.stats.str;
   const armourSkill = subject.skills?.armour?.level ?? 0;
+  const armourSkill27 = skillToLegacy27(armourSkill);
 
   // Light leather/ring armour feels natural for any adventurer; heavy plate/crystal plate
   // still imposes severe EV, Spell Failure, Ranged, and Stealth penalties until offset.
   const strMitigation = Math.max(0, str - 9) * 0.6;
-  const skillMitigation = armourSkill * 0.68;
+  const skillMitigation = armourSkill27 * 0.68;
   const effectiveEr = Math.max(0, Math.round((er - strMitigation - skillMitigation) * 10) / 10);
 
   const evPenalty = effectiveEr > 2.5 ? Math.round((effectiveEr - 1.5) * 0.65) : 0;
@@ -492,7 +498,7 @@ export function getArmourEncumbranceProfile(
   const stealthPenalty = effectiveEr > 1.5 ? Math.round(effectiveEr * 1.05) : 0;
 
   const recommendedStr = er > 0 ? Math.ceil(9 + er * 0.85) : 10;
-  const recommendedArmourSkill = er > 0 ? Math.ceil(er * 0.8) : 0;
+  const recommendedArmourSkill = er > 0 ? legacy27ToSkill99(Math.ceil(er * 0.8)) : 0;
 
   const severity: PenaltySeverity =
     effectiveEr <= 2.5
@@ -538,10 +544,11 @@ export function getShieldPenaltyProfile(
 
   const er = shield?.encumbrance ?? 0;
   const shieldsSkill = subject.skills?.shields?.level ?? 0;
-  const skillToOffset = er > 0 ? Math.max(3, Math.round(er * 1.8)) : 0;
+  const skillToOffset27 = er > 0 ? Math.max(3, Math.round(er * 1.8)) : 0;
+  const skillToOffset = legacy27ToSkill99(skillToOffset27);
 
   const unmitigatedRatio =
-    er > 0 && skillToOffset > 0 ? clamp(1 - shieldsSkill / skillToOffset, 0, 1) : 0;
+    er > 0 && skillToOffset27 > 0 ? clamp(1 - skillToLegacy27(shieldsSkill) / skillToOffset27, 0, 1) : 0;
   const effectiveEr = Math.round(er * unmitigatedRatio * 10) / 10;
 
   // Bucklers (ER 2) are nimble; Kite Shields (ER 6) are moderate; Tower Shields (ER 12) punish untrained users heavily.
@@ -640,8 +647,10 @@ export function getNaturalFormWeapon(
   formId: TalismanFormId,
   shapeshiftingSkill: number,
 ): ItemDef {
+  const s27 = skillToLegacy27(shapeshiftingSkill);
+  const naturalMinDelaySkill = legacy27ToSkill99(10);
   if (formId === 'dragon') {
-    const scale = Math.round(shapeshiftingSkill * 2.1);
+    const scale = Math.round(s27 * 2.1);
     return {
       id: '__form_dragon_claws',
       name: 'Draconic Claws',
@@ -657,7 +666,7 @@ export function getNaturalFormWeapon(
       arcRad: 1.75,
       baseDelaySec: 0.48,
       minDelaySec: 0.34,
-      minDelaySkill: 10,
+      minDelaySkill: naturalMinDelaySkill,
       stunChance: 0.32,
       knockback: 7.5,
       color: '#f97316',
@@ -665,7 +674,7 @@ export function getNaturalFormWeapon(
     };
   }
   if (formId === 'storm') {
-    const scale = Math.round(shapeshiftingSkill * 2.0);
+    const scale = Math.round(s27 * 2.0);
     return {
       id: '__form_storm_fists',
       name: 'Tempest Fists',
@@ -681,7 +690,7 @@ export function getNaturalFormWeapon(
       arcRad: 1.65,
       baseDelaySec: 0.42,
       minDelaySec: 0.29,
-      minDelaySkill: 10,
+      minDelaySkill: naturalMinDelaySkill,
       stunChance: 0.28,
       knockback: 6.2,
       color: '#38bdf8',
@@ -689,7 +698,7 @@ export function getNaturalFormWeapon(
     };
   }
   // Blade Form
-  const scale = Math.round(shapeshiftingSkill * 1.9);
+  const scale = Math.round(s27 * 1.9);
   return {
     id: '__form_blade_hands',
     name: 'Scythe-Blade Hands',
@@ -704,7 +713,7 @@ export function getNaturalFormWeapon(
     arcRad: 1.55,
     baseDelaySec: 0.42,
     minDelaySec: 0.28,
-    minDelaySkill: 10,
+    minDelaySkill: naturalMinDelaySkill,
     stunChance: 0.2,
     knockback: 4.8,
     color: '#e2e8f0',
@@ -793,7 +802,7 @@ export function getItemImpactWarning(
         tag: 'HEAVY SH',
         severity: 'severe',
         color: '#f87171',
-        detail: `Shield ER ${sp.er}: -${sp.evPenalty} EV, +${sp.spellFailPenalty}% spell fail (Shields ${sp.shieldsSkill.toFixed(0)}/${sp.skillToOffset})`,
+        detail: `Shield ER ${sp.er}: -${sp.evPenalty} EV, +${sp.spellFailPenalty}% spell fail (Shield ${sp.shieldsSkill.toFixed(0)}/${sp.skillToOffset})`,
       };
     }
     if (sp.severity === 'heavy') {
@@ -801,7 +810,7 @@ export function getItemImpactWarning(
         tag: 'SH PEN',
         severity: 'heavy',
         color: '#fb923c',
-        detail: `Shield ER ${sp.er}: -${sp.evPenalty} EV, +${sp.spellFailPenalty}% spell fail (Shields ${sp.shieldsSkill.toFixed(0)}/${sp.skillToOffset})`,
+        detail: `Shield ER ${sp.er}: -${sp.evPenalty} EV, +${sp.spellFailPenalty}% spell fail (Shield ${sp.shieldsSkill.toFixed(0)}/${sp.skillToOffset})`,
       };
     }
   }
@@ -814,7 +823,7 @@ export function getItemImpactWarning(
         tag: `HP -${pct}%`,
         severity: tp.severity,
         color: tp.severity === 'severe' ? '#f87171' : '#fb923c',
-        detail: `Shapeshifting ${tp.shapeshiftSkill.toFixed(0)}/${tp.minSkill} min: -${pct}% Max HP while shifted (scales up to ${tp.maxSkill})`,
+        detail: `Morph ${tp.shapeshiftSkill.toFixed(0)}/${tp.minSkill} min: -${pct}% Max HP while morphed (scales up to ${tp.maxSkill})`,
       };
     }
   }
